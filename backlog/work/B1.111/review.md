@@ -63,3 +63,38 @@ Verdict: changes requested
 Riskiest unfalsified: whether `--agent reviewer` plus `--tools Read,Grep,Glob` reports only those three tools in the
 init line. If the agent's frontmatter `tools:` list leaks into init, the V9 check kills every run. That fails closed,
 but the review never runs.
+
+## Plan review (round 2)
+
+Plan at `90fc2caf`. I re-ran the gate commands on it. `next-task.sh --check B1.111`: no overlap. `check-plan-scope.sh`:
+"OK … changes only paperwork". `tier.sh`: `high`. `git ls-files` lists 11 tracked `CLAUDE.md` files and no `AGENTS.md`,
+and none of them has an `@` import that could pull a head-side file back in after the restore.
+
+| Check                                                                                  | pass / fail: reason                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| every file in the plan belongs to the section's features (map)                         | pass: tooling, no section; the same 4 files plus `work/B1.111/*`. `check-plan-scope.sh` OK                                                                                                                                                                                                                                                                          |
+| interfaces follow `ts-style.md`; mutations only in actions; Prisma only in lib         | pass: n/a for TypeScript. r1 #2 is answered: exit 0 means CLEAN, posted, or already posted; 1 refused; 2 failed; 3 head moved. V5 and V7–V12 each assert a number. r1 #3a is answered: the step is unconditional and runs `apt-get update` first                                                                                                                    |
+| plan follows `advice.md`'s recommendation or states the deviation                      | pass: approach A. Three deviations are stated: the dropped Mode 2 gates, the reading of "one command", and the extra `CLAUDE.md` restore (an addition to the advice's R1 mitigation)                                                                                                                                                                                |
+| ≤ 7 criteria, every Then measurable, no banned adjective without a number              | pass: 5 acceptance lines. r1 #1 is answered: the verdict comes from the last assistant text that opens with a verdict, the gate is never seeded, and V17 covers a BLOCKING reply followed by a Stop block. r1 #4 is answered: every `CLAUDE.md` comes from the base, a `CLAUDE.md` the head adds is removed, and V14 checks both. The silent-`CLEAN` cost is stated |
+| verification lists exact commands with expected numbers                                | pass: "17 probes OK" under `/bin/bash` and bash 5, with the exit code each probe expects. The seven hand mutants each name the probe that fails. `pnpm test` 403 (reproduced in round 1)                                                                                                                                                                            |
+| work breakdown has skeleton → red → green → map → review with convention subjects      | pass: as in round 1 (B1.106–B1.109 precedent; no skeleton or map row without a section)                                                                                                                                                                                                                                                                             |
+| the section has a `Lead approves spec` box, ticked only by a human (D-7), never by you | pass: n/a, no section. The tier is high, so the lead's `approve` gates the build. The plan names D-19's label                                                                                                                                                                                                                                                       |
+| no settled D-n contradicted                                                            | pass: D-46's "one command that posts" is read as the script's command, stated for the lead's `approve`. Invariant 8 is kept: the gate is never seeded. D-26: no credential                                                                                                                                                                                          |
+| `scripts/next-task.sh --check B1.111` on the committed plan says no overlap            | pass: `[next-task] B1.111: no overlap with any Doing or Review card`                                                                                                                                                                                                                                                                                                |
+
+Non-blocking, for the diff review:
+
+- `BLOCKING: 0` opens with a verdict but is below the `n ≥ 1` post bar, and the interface does not give its exit
+  code (0 as CLEAN, or 2). The script should pick one and V10 should probe it.
+- The plan footer still reads `Rounds: 1`.
+- The smoke builds scratch commits in CI's root container, which has no git identity. The smoke must set its own
+  `user.name` and `user.email` in the scratch repository, or the probes fail there and not on macOS.
+- V17's fixture should put another tool call between the BLOCKING text and the Stop block, so the parse reads the
+  last verdict text and not a fixed position.
+
+Verdict: approved (ready for the lead's `approve`; the tier is high)
+
+Riskiest unfalsified: the live behaviour, which shims cannot show. That covers whether `--agent reviewer` with
+`--tools Read,Grep,Glob` lists only those three tools in init, and whether the model, after the Stop block, repeats
+the verdict or leaves an earlier verdict text as the last one that opens with `BLOCKING:` or `CLEAN`. Both fail
+closed (exit 2 or nothing posted). The lead's first live run is the only check of either.
