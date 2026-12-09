@@ -1665,13 +1665,7 @@ L8's verdict (D-29: E10 and E11) stays provisional until the re-check is recorde
 ### B1.111 · The CI reviewer has never run: `review.yml` ends green without a key (D-26)
 
 _tooling · no §_
-**Status: Open** — `.github/workflows/review.yml:4`: "without it every step is skipped, the job ends green and never
-blocks a merge"; run 44251655037 (`docs/B1.109-done`, 2026-11-18) logs `HAS_KEY: false` and ends `success` in 9 s, as
-do the runs before it. D-26 deferred the key (an organisation account; option A, an organisation-issued key, and
-option B, AWS Bedrock through a GitHub OIDC role, declined "for now"); B stays out of this card (lead, 2026-12-09). So
-review outside the author's session happens
-only in `/review-loop`, inside the same card session or runner run that wrote the change; no check reviews a PR on its
-own before the lead reads it.
+**Status: Done** — 5ead6c4 (#400), review-pr-smoke 23 probes OK (red 17/17 at 20f0adc4; bash 3.2, CI bash 5), pnpm test 403 passed, mutation: CI only, no src/lib or src/actions change
 
 - **Spec:** none — tooling (`scripts/agent/review-pr.sh` and its smoke; D-26, D-46); no `src/` change, no section
 - **Test:** `scripts/agent/review-pr-smoke.sh` probes the new `scripts/agent/review-pr.sh` with a stub `claude` and
