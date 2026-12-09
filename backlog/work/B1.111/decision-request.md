@@ -12,23 +12,25 @@ Since then E5–E11 ran unattended (D-27, D-29). Each run reviews its own change
 that wrote it; nothing reviews a runner PR outside that run before the lead reads it. The CI reviewer is the layer that
 would.
 
+## Out of this request
+
+D-26's option B, AWS Bedrock through a GitHub OIDC role, is not an option here. Lead, in the filing session: "trong
+scope này không dùng key bedrock".
+
 ## Options
 
-| Option | What                                                                                                                         | Cost                                                                                     | Risk                                                                    |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| A      | An organisation-issued `ANTHROPIC_API_KEY` as a repository secret                                                            | an organisation admin issues it; no workflow change                                      | a long-lived secret in the repository; rotation is manual               |
-| B      | AWS Bedrock through a GitHub OIDC role (`id-token: write` is already granted), `claude-code-action` with `use_bedrock: true` | an AWS account, an IAM role trusting this repository's `pull_request` runs, model access | IAM policy too wide; Bedrock model ids differ from the API's            |
-| C      | Keep D-26: review stays in `/review-loop` only                                                                               | none                                                                                     | an unattended PR keeps reaching the lead with only its own run's review |
+| Option | What                                                              | Cost                                                | Risk                                                                    |
+| ------ | ----------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| A      | An organisation-issued `ANTHROPIC_API_KEY` as a repository secret | an organisation admin issues it; no workflow change | a long-lived secret in the repository; rotation is manual               |
+| C      | Keep D-26: review stays in `/review-loop` only                    | none                                                | an unattended PR keeps reaching the lead with only its own run's review |
 
 ## Recommendation
 
-**B.** No stored key: the job gets a short-lived credential per run, scoped by the role's trust policy to this
-repository, which is the least-privilege route D-26 already named. If no AWS account is available, **A**; **C** only if
-neither is, with the reason recorded so the gap stays visible in `docs/metrics.md`.
+**A** if the organisation will issue a key scoped to this repository, with a rotation date recorded beside D-46.
+Otherwise **C**, with the reason recorded so the off CI reviewer stays visible in `docs/metrics.md`.
 
 ## What the card does under each
 
-- A or B: B1.111 gets its `Test:` line (a probe PR's run logs `present=true` and posts one inline blocking finding) and
-  changes only `review.yml` (and, under B, nothing else in the repository: the role lives in AWS). The PR carries
-  `config-change-approved` (D-19).
+- A: B1.111 gets its `Test:` line (a probe PR's run logs `present=true` and posts one inline blocking finding) and
+  changes only `review.yml` if anything; the secret is set by the lead. The PR carries `config-change-approved` (D-19).
 - C: B1.111 closes with D-46's reason; no file outside `backlog/` changes.

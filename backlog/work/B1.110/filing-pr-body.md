@@ -3,7 +3,7 @@ Files cards **B1.110**, **B1.111** and **B1.112** through the "Filing a card" la
 The three gaps came out of a read of the repository against the L1–L8 practices it follows (2026-12-09).
 
 - **B1.110** (Tier 0): `docs/metrics.md` schedules the 14-day change-failure re-checks of E8–E11 for 2026-11-30 (lines 118, 127) and records no reading; eleven practice rows are still dated 2026-10-30 (coverage 32/32 over seven sections, now 51 contract files). The L8 verdict (D-29) stays provisional until the re-check lands (D-43).
-- **B1.111** (quick, blocked by D-46): `review.yml` has never reviewed a PR; every run logs `HAS_KEY: false` and ends green (run 44251655037). D-26 deferred the key; `work/B1.111/decision-request.md` asks the lead to re-rule it (A an organisation key, B Bedrock through GitHub OIDC, recommended, C stay deferred).
+- **B1.111** (quick, blocked by D-46): `review.yml` has never reviewed a PR; every run logs `HAS_KEY: false` and ends green (run 44251655037). D-26 deferred the key; `work/B1.111/decision-request.md` asks the lead to re-rule it (A an organisation key, recommended, or C stay deferred; Bedrock is out of scope, lead 2026-12-09).
 - **B1.112** (quick): `scripts/worktree-prune.sh` never lists app checkouts under `.claude/worktrees/`; 65 are on disk, the oldest from 2026-10-30. The card lists merged ones and removes none.
 
 Files:

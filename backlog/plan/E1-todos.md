@@ -1668,15 +1668,15 @@ _tooling · no §_
 **Status: Open** — `.github/workflows/review.yml:4`: "without it every step is skipped, the job ends green and never
 blocks a merge"; run 44251655037 (`docs/B1.109-done`, 2026-11-18) logs `HAS_KEY: false` and ends `success` in 9 s, as
 do the runs before it. D-26 deferred the key (an organisation account; option A, an organisation-issued key, and
-option B, AWS Bedrock through a GitHub OIDC role, declined "for now"). So review outside the author's session happens
+option B, AWS Bedrock through a GitHub OIDC role, declined "for now"); B stays out of this card (lead, 2026-12-09). So review outside the author's session happens
 only in `/review-loop`, inside the same card session or runner run that wrote the change; no check reviews a PR on its
 own before the lead reads it.
 
 - **Spec:** none — tooling (`.github/workflows/review.yml`; D-26); no `src/` change, no section
-- **Test:** none until D-46 is ruled; the ruling names it (under A or B: a same-repository, non-draft PR's `review` run
+- **Test:** none until D-46 is ruled; the ruling names it (under A: a same-repository, non-draft PR's `review` run
   logs `present=true` and posts its sticky comment)
-- **Acceptance:** set by D-46 (`work/B1.111/decision-request.md`). Under A or B: the job authenticates without a key
-  stored in the repository beyond the one the ruling names; `permissions` stay `contents: read`; a probe PR shows one
+- **Acceptance:** set by D-46 (`work/B1.111/decision-request.md`). Under A: the job authenticates with the
+  organisation-issued key the lead sets as a secret, no Bedrock credential; `permissions` stay `contents: read`; a probe PR shows one
   blocking finding posted inline; the PR carries `config-change-approved` (D-19). Under C: D-26 stands and the card
   closes with the reason.
 - **Tier:** quick · **Depends on:** D-46 · **Owner:** Lead · **Size:** S [estimate]
