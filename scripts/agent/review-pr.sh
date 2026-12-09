@@ -90,18 +90,39 @@ WT="$TMPROOT/wt"; RUN_TMP="$TMPROOT/t"
 mkdir "$RUN_TMP" || failed "cannot make the run's TMPDIR"
 git worktree add -q --detach "$WT" "$OID" >/dev/null 2>&1 || { WT=""; failed "git worktree add of $OID failed"; }
 
-# the base's instructions, never the head's: .claude/ whole, every CLAUDE.md the base has, none the base lacks
-rm -rf -- "$WT/.claude"
-git -C "$WT" ls-files | grep -E '(^|/)CLAUDE\.md$' | while IFS= read -r f; do rm -f -- "$WT/$f"; done
+# the base's instructions, never the head's (review pass 1, finding 1). Judged on disk, not from git's (quoted) names,
+# and case-folded, since a case-insensitive disk reads claude.md as CLAUDE.md: every `.claude` folder and every
+# CLAUDE.md or CLAUDE.local.md the head has goes; the base's own come back; anything left that the base lacks fails.
+is_instr() { # is_instr <path>: 0 when its file name folds to claude.md or claude.local.md
+  local b
+  b="$(basename "$1" | tr '[:upper:]' '[:lower:]')"
+  [[ "$b" == claude.md || "$b" == claude.local.md ]]
+}
+on_disk() { # on_disk [-d]: the checkout's files (with -d: its folders named .claude in any case), relative, .git aside
+  if [[ "${1:-}" == -d ]]; then
+    find "$WT" -path "$WT/.git" -prune -o -type d -iname .claude -print
+  else
+    find "$WT" -path "$WT/.git" -prune -o -type f -print
+  fi | sed "s|^$WT/||"
+}
+on_disk -d > "$TMPROOT/dirs" || failed "listing the checkout failed"
+while IFS= read -r d; do rm -rf -- "${WT:?}/$d"; done < "$TMPROOT/dirs"
+on_disk > "$TMPROOT/files" || failed "listing the checkout failed"
+while IFS= read -r f; do is_instr "$f" && rm -f -- "$WT/$f"; done < "$TMPROOT/files"
 if git cat-file -e "origin/$BASE:.claude" 2>/dev/null; then
-  git -C "$WT" checkout -q "origin/$BASE" -- .claude || failed "restoring .claude/ from origin/$BASE failed"
+  git --literal-pathspecs -C "$WT" checkout -q "origin/$BASE" -- .claude || failed "restoring .claude/ from origin/$BASE failed"
 fi
-git ls-tree -r --name-only "origin/$BASE" | grep -E '(^|/)CLAUDE\.md$' | while IFS= read -r f; do
-  git -C "$WT" checkout -q "origin/$BASE" -- "$f"
-done
-for f in $(git ls-tree -r --name-only "origin/$BASE" | grep -E '(^|/)CLAUDE\.md$'); do
-  [[ -f "$WT/$f" ]] || failed "restoring $f from origin/$BASE failed"
-done
+git -c core.quotePath=false ls-tree -r --name-only "origin/$BASE" > "$TMPROOT/base-files" || failed "listing origin/$BASE failed"
+: > "$TMPROOT/base-instr"
+while IFS= read -r f; do is_instr "$f" && echo "$f" >> "$TMPROOT/base-instr"; done < "$TMPROOT/base-files"
+while IFS= read -r f; do
+  git --literal-pathspecs -C "$WT" checkout -q "origin/$BASE" -- "$f" || failed "restoring $f from origin/$BASE failed"
+done < "$TMPROOT/base-instr"
+on_disk > "$TMPROOT/files" || failed "listing the checkout failed"
+while IFS= read -r f; do
+  is_instr "$f" || continue
+  grep -qxF -- "$f" "$TMPROOT/base-instr" || failed "the head's instruction file $f is still in the checkout"
+done < "$TMPROOT/files"
 git diff "origin/$BASE...$OID" > "$WT/pr.diff" || failed "git diff origin/$BASE...$OID failed"
 jq -r '"# " + (.title // "") + "\n\n" + (.body // "")' <<< "$PRJ" > "$WT/pr-body.md" || failed "writing pr-body.md failed"
 
@@ -136,19 +157,26 @@ printf '%s\n' "$PROMPT" | (cd "$WT" && exec env -u CLAUDECODE -u CLAUDE_CODE_ENT
   --max-budget-usd "$BUDGET" --setting-sources project --strict-mcp-config --permission-mode dontAsk \
   --output-format stream-json --verbose --tools "$TOOLS" --allowedTools "$TOOLS") > "$B.jsonl" 2>> "$B.err" &
 CHILD_PID=$!
-i=0
-while kill -0 "$CHILD_PID" 2>/dev/null && ! grep -q '"subtype":"init"' "$B.jsonl" && [[ $i -lt $INIT_WAIT ]]; do
-  sleep 1; i=$((i + 1))
-done
-if grep -q '"subtype":"init"' "$B.jsonl"; then
+check_init() { # fails unless the run's init line exists and lists only the read tools, no plugin, no MCP server
+  local extra loaded
+  grep -q '"subtype":"init"' "$B.jsonl" || failed "no init line from the run (log $B.jsonl)"
   extra="$(jq -r 'select(.type == "system" and .subtype == "init") | .tools[]' "$B.jsonl" 2>/dev/null \
     | grep -vxE "$(tr ',' '|' <<< "$TOOLS")" | tr '\n' ' ')"
   loaded="$(jq -r 'select(.type == "system" and .subtype == "init")
     | [(.plugins // [] | map(select(.path != "builtin")) | length), (.mcp_servers // [] | length)] | add' "$B.jsonl" 2>/dev/null)"
   [[ -z "$extra" ]] || failed "init tools outside $TOOLS: ${extra% } (log $B.jsonl)"
   [[ "$loaded" == 0 ]] || failed "init loaded $loaded plugins or MCP servers (log $B.jsonl)"
-fi
+}
+i=0
+while kill -0 "$CHILD_PID" 2>/dev/null && ! grep -q '"subtype":"init"' "$B.jsonl" && [[ $i -lt $INIT_WAIT ]]; do
+  sleep 1; i=$((i + 1))
+done
+# no init by the deadline while the run still goes: stop it (review pass 1, finding 3); a run that ended is judged below
+kill -0 "$CHILD_PID" 2>/dev/null && ! grep -q '"subtype":"init"' "$B.jsonl" \
+  && failed "no init line within $INIT_WAIT s (log $B.jsonl)"
+grep -q '"subtype":"init"' "$B.jsonl" && check_init
 wait "$CHILD_PID"; echo $? > "$B.exit"; CHILD_PID=""
+check_init # again on the whole log: nothing gets past it by arriving late or not at all
 
 last="$(jq -c 'select(.type == "result")' "$B.jsonl" 2>/dev/null | tail -1)"
 [[ -n "$last" ]] || failed "no result line (log $B.jsonl)"
@@ -168,7 +196,8 @@ NOW="$(gh_ pr view "$PR" --json headRefOid,comments)" || failed "gh pr view $PR 
 [[ "$(jq -r '.headRefOid' <<< "$NOW")" == "$OID" ]] \
   || { say "head of #$PR moved from $OID during the review: nothing posted; rerun"; exit 3; }
 MARKER="<!-- review-pr:$OID -->"
-if jq -r '.comments[]?.body // empty' <<< "$NOW" | grep -qF -- "$MARKER"; then
+# only a comment the lead's own login wrote counts: anyone's comment text could carry the marker (review pass 1, #2)
+if jq -r '.comments[]? | select(.viewerDidAuthor == true) | .body // empty' <<< "$NOW" | grep -qF -- "$MARKER"; then
   say "already posted for head $OID on #$PR: nothing posted"; exit 0
 fi
 {
