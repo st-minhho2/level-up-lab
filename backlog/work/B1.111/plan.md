@@ -76,4 +76,4 @@ scripts/agent/review-pr.sh <pr>   # exit 0 review done: CLEAN, posted, or alread
 | 2    | session  | script, ci, guide | `chore(agent): B1.111 review-pr.sh runs the reviewer read-only and posts once` |
 | 3    | reviewer | diff review (≤ 3) | `docs(backlog): B1.111 review pass N`                                          |
 
-Plan review: approved, round 2 · Plan approved by: · Rounds: 1 (plan round 2: review round 1, findings 1–4)
+Plan review: approved, round 2 · Plan approved by: lead, 2026-12-09 · Rounds: 1 (plan round 2: review round 1, findings 1–4)
