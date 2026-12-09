@@ -258,11 +258,10 @@ at most 3 cards Doing (B1.18).
 | 136  | B1.102 | check-ac-coverage skips a ✗ section, so a feature PR's wrong title format fails only in its closing PR    | —      | Open    | —                               | Lead  | S [estimate] |
 | 147  | B1.106 | A `(red)` marker on a commit with no vitest file fails only in CI, after the push                         | —      | Open    | —                               | Lead  | S [estimate] |
 | 151  | B1.110 | Metrics miss the E8–E11 14-day CFR re-checks and the rows last read on 2026-10-30                         | —      | Open    | —                               | Lead  | S [estimate] |
-| 152  | B1.111 | The CI reviewer has never run: `review.yml` ends green without a key (D-26)                               | —      | Open    | D-46                            | Lead  | S [estimate] |
+| 152  | B1.111 | The CI reviewer has never run: `review.yml` ends green without a key (D-26)                               | —      | Open    | ~~D-46~~                        | Lead  | S [estimate] |
 | 153  | B1.112 | Merged app checkouts under `.claude/worktrees/` pile up: `worktree-prune.sh` never lists them             | —      | Open    | —                               | Lead  | S [estimate] |
 
 ## Waiting on human
 
-| ID   | What                                                                                                                                                                                                                      | Blocks |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| D-46 | How the CI reviewer authenticates, revisiting D-26: (A) an organisation-issued key, (D) a local pre-merge review with the lead's login, or (C) stay deferred; Bedrock is out of scope (`work/B1.111/decision-request.md`) | B1.111 |
+| ID  | What | Blocks |
+| --- | ---- | ------ |

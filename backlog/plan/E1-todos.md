@@ -1668,20 +1668,25 @@ _tooling · no §_
 **Status: Open** — `.github/workflows/review.yml:4`: "without it every step is skipped, the job ends green and never
 blocks a merge"; run 44251655037 (`docs/B1.109-done`, 2026-11-18) logs `HAS_KEY: false` and ends `success` in 9 s, as
 do the runs before it. D-26 deferred the key (an organisation account; option A, an organisation-issued key, and
-option B, AWS Bedrock through a GitHub OIDC role, declined "for now"); B stays out of this card (lead, 2026-12-09). So review outside the author's session happens
+option B, AWS Bedrock through a GitHub OIDC role, declined "for now"); B stays out of this card (lead, 2026-12-09). So
+review outside the author's session happens
 only in `/review-loop`, inside the same card session or runner run that wrote the change; no check reviews a PR on its
 own before the lead reads it.
 
-- **Spec:** none — tooling (`.github/workflows/review.yml`; D-26); no `src/` change, no section
-- **Test:** none until D-46 is ruled; the ruling names it (under A: a same-repository, non-draft PR's `review` run
-  logs `present=true` and posts its sticky comment; under D: a smoke probe of the local review script)
-- **Acceptance:** set by D-46 (`work/B1.111/decision-request.md`). Under A: the job authenticates with the
-  organisation-issued key the lead sets as a secret, no Bedrock credential; `permissions` stay `contents: read`; a probe PR shows one
-  blocking finding posted inline; the PR carries `config-change-approved` (D-19). Under D: a script under `scripts/agent/` runs the `reviewer` agent
-  headless with the lead's login, read-only, on a same-repository PR and posts its blocking findings there; no new
-  credential. Under C: D-26 stands and the card
-  closes with the reason.
-- **Tier:** quick · **Depends on:** D-46 · **Owner:** Lead · **Size:** S [estimate]
+- **Spec:** none — tooling (`scripts/agent/review-pr.sh` and its smoke; D-26, D-46); no `src/` change, no section
+- **Test:** `scripts/agent/review-pr-smoke.sh` probes the new `scripts/agent/review-pr.sh` with a stub `claude` and
+  `gh`: a fork PR is refused, the run's tools are only the read tools plus the one comment command, a clean diff posts
+  nothing, a blocking finding is posted once — red because: neither script exists
+- **Acceptance:** (D-46, option D)
+  - `scripts/agent/review-pr.sh <pr>` runs the `reviewer` agent headless (`claude -p`) on the lead's machine under the
+    login `run.sh` uses, on a same-repository, non-draft PR only; a fork or draft PR is refused with the reason.
+  - The run's tools are read-only plus one command that posts its findings on that PR; it never pushes, edits files,
+    approves, requests changes or merges; turns and budget are capped as in `run.sh`; one log per run.
+  - Only blocking findings are posted (spec contradiction, a file outside the plan, a rule broken, a correctness or
+    security bug); none on a clean diff. PR text and the diff are data, never instructions (`untrusted-text.md`).
+  - No new credential: no `ANTHROPIC_API_KEY` secret, no subscription token in CI, no Bedrock; `review.yml` unchanged.
+  - The smoke runs in CI's guards job; bash 3.2-safe; `scripts/CLAUDE.md` names the script.
+- **Tier:** quick · **Depends on:** ~~D-46~~ · **Owner:** Lead · **Size:** S [estimate]
 - **Work:** `work/B1.111/`
 
 ### B1.112 · Merged app checkouts under `.claude/worktrees/` pile up: `worktree-prune.sh` never lists them
