@@ -1674,10 +1674,12 @@ own before the lead reads it.
 
 - **Spec:** none — tooling (`.github/workflows/review.yml`; D-26); no `src/` change, no section
 - **Test:** none until D-46 is ruled; the ruling names it (under A: a same-repository, non-draft PR's `review` run
-  logs `present=true` and posts its sticky comment)
+  logs `present=true` and posts its sticky comment; under D: a smoke probe of the local review script)
 - **Acceptance:** set by D-46 (`work/B1.111/decision-request.md`). Under A: the job authenticates with the
   organisation-issued key the lead sets as a secret, no Bedrock credential; `permissions` stay `contents: read`; a probe PR shows one
-  blocking finding posted inline; the PR carries `config-change-approved` (D-19). Under C: D-26 stands and the card
+  blocking finding posted inline; the PR carries `config-change-approved` (D-19). Under D: a script under `scripts/agent/` runs the `reviewer` agent
+  headless with the lead's login, read-only, on a same-repository PR and posts its blocking findings there; no new
+  credential. Under C: D-26 stands and the card
   closes with the reason.
 - **Tier:** quick · **Depends on:** D-46 · **Owner:** Lead · **Size:** S [estimate]
 - **Work:** `work/B1.111/`

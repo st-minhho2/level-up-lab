@@ -263,6 +263,6 @@ at most 3 cards Doing (B1.18).
 
 ## Waiting on human
 
-| ID   | What                                                                                                                                                                 | Blocks |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| D-46 | How the CI reviewer authenticates, revisiting D-26: (A) an organisation-issued key or (C) stay deferred; Bedrock is out of scope (`work/B1.111/decision-request.md`) | B1.111 |
+| ID   | What                                                                                                                                                                                                                      | Blocks |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| D-46 | How the CI reviewer authenticates, revisiting D-26: (A) an organisation-issued key, (D) a local pre-merge review with the lead's login, or (C) stay deferred; Bedrock is out of scope (`work/B1.111/decision-request.md`) | B1.111 |
