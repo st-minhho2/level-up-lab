@@ -98,11 +98,12 @@ is_instr() { # is_instr <path>: 0 when its file name folds to claude.md or claud
   b="$(basename "$1" | tr '[:upper:]' '[:lower:]')"
   [[ "$b" == claude.md || "$b" == claude.local.md ]]
 }
-on_disk() { # on_disk [-d]: the checkout's files (with -d: its folders named .claude in any case), relative, .git aside
+on_disk() { # on_disk [-d]: the checkout's entries that are not folders, symlinks included (review pass 2), or with -d
+  # its folders named .claude in any case; relative, .git aside
   if [[ "${1:-}" == -d ]]; then
     find "$WT" -path "$WT/.git" -prune -o -type d -iname .claude -print
   else
-    find "$WT" -path "$WT/.git" -prune -o -type f -print
+    find "$WT" -path "$WT/.git" -prune -o ! -type d -print
   fi | sed "s|^$WT/||"
 }
 on_disk -d > "$TMPROOT/dirs" || failed "listing the checkout failed"
