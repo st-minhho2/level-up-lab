@@ -2,17 +2,17 @@
 
 Approach: tier 0, no advice. Re-measure each row with a command written into its "How collected" cell and rewrite
 only the cells that change, in place, unaligned: `docs/metrics.md` is union-merged and in `.prettierignore` (B1.97),
-so no row is re-padded or added twice. Each window starts where the reading it replaces ended, "after #41" (PR number
-
-> 41; CI runs created after #41's merge), so no PR or run falls between two readings (review r2 #1), and it is never
-> written as the old date, so the card's Test (`grep -c '2026-10-30'` → 0) holds (review r1 #1). A reading below target
-> stays as read; E7 b2's verdict cell says whether a CFR above 0 is a second miss or the possible false positive below.
-> Beyond the card's Acceptance, and stated for the lead's approval (review r1 #5): the other CFR cells whose 14-day
-> windows also closed without a reading (parallel batches 6 and 7, row 24 and note 85; E7 b1, b2) are read with the same
-> command; E7's mechanical 1/6 (#354 shares `todo-form.tsx` with B7.5 #323) is recorded with that file overlap named as
-> a possible false positive, its verdict unchanged, and a follow-up card is named only if the lead wants it judged.
-> Comments posted by `scripts/agent/review-pr.sh` (marker `<!-- review-pr:`) are machine review, never counted as human
-> comments (review r1 #7). Session (dev-lead) writes `docs/metrics.md`. Risk tier: low.
+so no row is re-padded or added twice. Each window starts where the reading it replaces ended, "after #41" (PR numbers
+above 41; CI runs created after #41's merge), so no PR or run falls between two readings (review r2 #1), and it is
+never written as the old date, so the card's Test (`grep -c '2026-10-30'` → 0) holds (review r1 #1). A reading below
+target stays as read; E7 b2's verdict cell says whether a CFR above 0 is a second miss or the possible false positive
+below. Beyond the card's Acceptance, and stated for the lead's approval (review r1 #5): the other CFR cells whose 14-day
+windows also closed without a reading (parallel batches 6 and 7, row 24 and note 85; E7 b1, b2) are read with the same
+command; E7's mechanical 1/6 (#354 shares `todo-form.tsx` with B7.5 #323) is recorded with that file overlap named as
+a possible false positive, its verdict unchanged, and a follow-up card is named only if the lead wants it judged.
+Comments posted by `scripts/agent/review-pr.sh` (marker `<!-- review-pr:`) are machine review, never counted as human
+comments (review r1 #7). Rows 23, 25–27 (parallel lead time, throughput, wait, deviations; dated 2026-11-02) are not
+stale under the card and stay. Session (dev-lead) writes `docs/metrics.md`. Risk tier: low.
 
 ## Files
 
@@ -54,4 +54,6 @@ outside the Files list; CI green. mutation: CI only, no src/lib or src/actions c
 | 2    | dev-lead | rows 10, 12–14, 16–22                 | `docs(metrics): B1.110 re-measure the stale rows` |
 | 3    | reviewer | diff review (≤ 3)                     | `docs(backlog): B1.110 review pass N`             |
 
-Plan review: pending · Plan approved by: · Rounds: 1
+Plan review: no blocking finding, round 3 (third round allowed by the lead; the reviewer's verdict line reads "Waiting
+on human" by its role rule for a third round) · Plan approved by: · Rounds: 1 (plan rounds 2–3: review r1 findings
+1–7, r2 finding 1)
