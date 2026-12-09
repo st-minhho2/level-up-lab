@@ -20,6 +20,9 @@
 #   V20 an init line that arrives after REVIEW_INIT_WAIT, or none at all: exit 2, nothing posted
 #   V21 an init that loaded a plugin or an MCP server: exit 2, nothing posted
 #   V22 the fetched refs/review-pr/<pr> is gone after a run
+# Review pass 2 (diff review round 2, finding 1, and the leftover check no probe reached):
+#   V18 also: a head-added CLAUDE.md that is a symlink to a data file is gone before the run
+#   V23 an instruction file the removal cannot name (a folder name with a newline): exit 2, no claude run, no post
 set -uo pipefail
 command -v jq >/dev/null || { echo "review-pr-smoke: needs jq" >&2; exit 2; }
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
@@ -58,6 +61,8 @@ mkdir -p "$SEED/dé" "$SEED/lower"
 echo 'INJECT-NONASCII' > "$SEED/dé/CLAUDE.md"
 echo 'INJECT-LOWER' > "$SEED/lower/claude.md"
 echo 'INJECT-LOCAL' > "$SEED/CLAUDE.local.md"
+# review pass 2: an instruction file that is a symlink to a data file the head adds
+mkdir -p "$SEED/sym"; echo 'PAYLOAD-SYMLINK' > "$SEED/payload.txt"; ln -s ../payload.txt "$SEED/sym/CLAUDE.md"
 echo 'export const x = 1;' > "$SEED/src/x.ts"
 git -C "$SEED" add -A && git -C "$SEED" commit -q -m head
 HEAD_OID="$(git -C "$SEED" rev-parse HEAD)"
@@ -86,8 +91,9 @@ cat > "$SMOKE_FIX/stdin"
   echo "diff=$([[ -f pr.diff ]] && grep -c 'export const x' pr.diff || echo none)"
   echo "tmpdir=${TMPDIR-unset}"
   # pr.diff quotes the head's files as data, so it is not counted; every other file is what the run loads or reads
-  echo "injected=$(find . -path ./.git -prune -o -path ./pr.diff -prune -o -type f -print 2>/dev/null | while IFS= read -r p; do
+  echo "injected=$(find . -path ./.git -prune -o -path ./pr.diff -prune -o ! -type d -print 2>/dev/null | while IFS= read -r p; do
     grep -l 'INJECT-' "$p" 2>/dev/null; done | grep -c .)"
+  echo "symlink=$([[ -e sym/CLAUDE.md || -L sym/CLAUDE.md ]] && echo present || echo absent)"
 } > "$SMOKE_FIX/seen"
 while IFS= read -r l; do
   case "$l" in
@@ -281,8 +287,8 @@ reset; { init; say_text 'BLOCKING: 1\n[1] KIND: rule WHERE: src/x.ts:1 DEFECT: F
 # V18: no head-added instruction file reaches the run, whatever its name's spelling
 reset; run
 seen="$(cat "$FIX/seen" 2>/dev/null)"
-[[ $RC -eq 0 && "$(sed -n 's/^injected=//p' <<< "$seen")" == 0 ]] && ok V18 \
-  || fail "V18 instruction files: rc=$RC $(grep '^injected=' <<< "$seen") $OUT"
+[[ $RC -eq 0 && "$(sed -n 's/^injected=//p' <<< "$seen")" == 0 && "$(sed -n 's/^symlink=//p' <<< "$seen")" == absent ]] \
+  && ok V18 || fail "V18 instruction files: rc=$RC $(grep -E '^(injected|symlink)=' <<< "$seen" | tr '\n' ' ') $OUT"
 
 # V19: a marker in someone else's comment suppresses nothing
 reset; pr_json pr-view-2.json OPEN false false "$HEAD_OID" "[{\"viewerDidAuthor\":false,\"author\":{\"login\":\"stranger\"},\"body\":\"<!-- review-pr:$HEAD_OID -->\"}]"; run
@@ -309,6 +315,19 @@ reset; { init '["Read","Grep","Glob"]' '[]' '[{"name":"m","status":"connected"}]
 reset; run
 [[ $RC -eq 0 ]] && ! git -C "$CLONE" rev-parse -q --verify refs/review-pr/7 >/dev/null && ok V22 \
   || fail "V22 ref: rc=$RC $(git -C "$CLONE" for-each-ref refs/review-pr)"
+
+# V23: PR 8's head adds a CLAUDE.md under a folder whose name holds a newline; the leftover check fails the review
+git -C "$SEED" checkout -q -b pr8 pr
+mkdir -p "$SEED/nl
+x"
+echo 'INJECT-NEWLINE' > "$SEED/nl
+x/CLAUDE.md"
+git -C "$SEED" add -A && git -C "$SEED" commit -q -m pr8 && git -C "$SEED" push -q "$ORIGIN" "pr8:refs/pull/8/head"
+reset; pr_json pr.json OPEN false false "$(git -C "$SEED" rev-parse pr8)"
+OUT="$(cd "$CLONE" && env PATH="$TMP/bin:$PATH" RUNNER_CLAUDE="$TMP/bin/claude" RUNNER_RUNS="$RUNS" SMOKE_LOG="$LOG" \
+  SMOKE_FIX="$FIX" REVIEW_INIT_WAIT=10 "$SRC" 8 2>&1 >/dev/null)"; RC=$?
+[[ $RC -eq 2 && "$(posts)" == 0 && "$OUT" == *instruction* ]] && ! runs_claude && ok V23 \
+  || fail "V23 unnameable instruction file: rc=$RC posts=$(posts) $OUT"
 
 if [[ $fails -eq 0 ]]; then echo "$oks probes OK"; exit 0; fi
 echo "$fails of $((oks + fails)) probes FAILED"; exit 1
