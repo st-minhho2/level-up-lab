@@ -55,5 +55,5 @@ outside the Files list; CI green. mutation: CI only, no src/lib or src/actions c
 | 3    | reviewer | diff review (≤ 3)                     | `docs(backlog): B1.110 review pass N`             |
 
 Plan review: no blocking finding, round 3 (third round allowed by the lead; the reviewer's verdict line reads "Waiting
-on human" by its role rule for a third round) · Plan approved by: · Rounds: 1 (plan rounds 2–3: review r1 findings
+on human" by its role rule for a third round) · Plan approved by: lead, 2026-12-09 · Rounds: 1 (plan rounds 2–3: review r1 findings
 1–7, r2 finding 1)
