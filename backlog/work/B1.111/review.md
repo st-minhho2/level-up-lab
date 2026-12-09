@@ -218,3 +218,86 @@ Verdict: back to code-writer
 Riskiest unfalsified: the live run, which no shim covers. It decides whether `--agent reviewer` (frontmatter `tools:
 Read, Grep, Glob, Write, Edit, Bash`) with `--tools Read,Grep,Glob` lists only the three read tools in init, and
 whether Claude Code loads a nested `CLAUDE.md` or `CLAUDE.local.md` that survives the restore (finding 1).
+
+## Diff review (round 2)
+
+Diff at `d0a8abc0`. This round covers the change since `6e2f4824`:
+
+- `f1dcca3f`, review round 1;
+- `4f11b9f2`, `test(agent)`, probes V18–V22;
+- `d0a8abc0`, `fix(agent)`, which changes `review-pr.sh` only.
+
+Probes ran on `git clone` copies under `$TMPDIR`: `b1111q` at HEAD, and `b1111r` at `4f11b9f2` for the red check.
+
+### Command results (last line of each)
+
+| Command                                                                                                             | Result                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                                                                                                         | "All matched files use Prettier code style!"                                                                                    |
+| `pnpm typecheck`                                                                                                    | exit 0                                                                                                                          |
+| `pnpm test`                                                                                                         | "Tests 403 passed (403)"                                                                                                        |
+| `pnpm test:e2e`                                                                                                     | not run. There is no `src/`, `e2e/` or `prisma/` change, and no PostgreSQL on 5433                                              |
+| `scripts/mutation-gate.sh`                                                                                          | "mutation: CI only, no src/lib or src/actions change"                                                                           |
+| `/bin/bash scripts/agent/review-pr-smoke.sh` (bash 3.2)                                                             | "22 probes OK"                                                                                                                  |
+| the same smoke in `node:24-bookworm` (bash 5, root)                                                                 | "22 probes OK"                                                                                                                  |
+| smoke at `4f11b9f2`, script at `6e2f4824`                                                                           | "3 of 22 probes FAILED": V18 `injected=3`, V19 "already posted", V20 late and no-init both posted. This matches the commit body |
+| `check-config-change.sh`                                                                                            | exit 1 on the missing `config-change-approved` label. This is expected (D-19)                                                   |
+| `check-suppressions`, `-feat-commits`, `-ac-coverage`, `-spec-sections`, `-features-map`, `-plan-scope`, `-backlog` | all OK, with the same lines as round 1                                                                                          |
+
+### Checklist
+
+- **No test weakened.** After `4f11b9f2` no commit touches the smoke, and there are no merges in the range.
+  `d0a8abc0` changes only `review-pr.sh`. Two smoke changes deserve a check, and neither weakens a test. V7 now marks
+  its comment `viewerDidAuthor: true`, which matches the fixed rule, and V19 covers the case it no longer covers.
+  V18 leaves `pr.diff` out of its count; that file is data, and the prompt names it as data.
+- **Every file is in the plan.** `check-plan-scope.sh` is OK.
+- **Round 1, finding 2 (the marker in anyone's comment): fixed.** At `:200` the marker only counts in a comment with
+  `viewerDidAuthor == true`. V19 shows that a stranger's marker no longer stops the post. If gh ever omits the
+  field, the script posts twice rather than never, which is the safe direction.
+- **Round 1, finding 3 (init late or missing): fixed.**
+  - When the run is still going at the deadline with no init line, it is stopped and exits 2.
+  - `check_init` runs again on the whole log after `wait`.
+  - When no init line exists at all, the run exits 2.
+  - V20 covers both cases. V21 and V22 cover the two lines that had no probe in round 1.
+- **Round 1, finding 1 (instruction files the restore missed): fixed for the three spellings, but not for links.**
+  - The fix walks the checkout on disk, case-folds names and removes every `.claude` folder. That covers the
+    three spellings of round 1, and V18 shows it.
+  - My probe Q2: the head replaces `.claude` with a symlink to `evil/`. The base's `.claude` comes back
+    ("hook=base hook").
+  - My probe Q1a: a folder name with a newline. It fails closed (exit 2, "instruction file b/CLAUDE.md is still in
+    the checkout"). No probe covers that last-line check.
+  - The gap left is a symlink, finding 1 below.
+
+### Findings
+
+```
+[1] KIND: security
+    WHERE: scripts/agent/review-pr.sh:101–107 (on_disk lists `-type f` only)
+    DEFECT: a head-added symlink named CLAUDE.md or CLAUDE.local.md (in any case), placed at a path the base
+            lacks, is neither removed nor caught by the leftover check. `find -type f` skips symlinks, so the link
+            stays in the run's checkout, and the file it points to holds the head's text.
+    TRIGGER: a same-repository PR head adds `payload.txt` ("INJECT-SYMLINK") and `sym/CLAUDE.md -> ../payload.txt`.
+            I ran probe Q1 on $TMPDIR/b1111q at d0a8abc0, with V14's shim plus these two files. The script
+            exited 0 and posted 2 findings, and the run saw "sym=INJECT-SYMLINK" while root and hook were the
+            base's. V18 cannot see this either, because its own count uses `find -type f`.
+    WRONG BEHAVIOUR: d0a8abc0 says "every file whose name folds to CLAUDE.md or CLAUDE.local.md goes … a head file
+            left over fails the review (exit 2)". The plan says every `CLAUDE.md` comes from the base. But a
+            head-written instruction file still reaches the run (round 1 finding 1, plan review r1 #4).
+            Fix direction: list `! -type d` (files and links) in `on_disk`, and add a V18 case with a symlinked
+            `CLAUDE.md` (test first: a `test(agent)` probe, then the fix).
+    CONFIDENCE: confirmed for the link surviving the restore (ran Q1). Plausible for Claude Code loading it as
+            memory (not run live), though a plain file read follows the link.
+```
+
+Not blocking:
+
+- The leftover check at `:121`–`124` has no probe. Removing it would pass the smoke, yet it is the line that caught
+  the newline folder name (Q1a).
+- Every nested `.claude` folder is removed, and only the root one comes back. The base has no nested one in use, so
+  the run reads less, which is harmless.
+
+Verdict: back to code-writer (a probe for the symlink case comes first, as in pass 1)
+
+Riskiest unfalsified: the live run, unchanged from round 1. It decides whether init lists only the three read tools
+under `--agent reviewer` (frontmatter `Bash, Write, Edit`). It also decides whether Claude Code loads nested memory
+through a symlink, which matters until finding 1 is fixed.
