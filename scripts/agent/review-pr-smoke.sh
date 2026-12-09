@@ -50,7 +50,7 @@ echo 'head-added guide' > "$SEED/new/CLAUDE.md"
 echo 'export const x = 1;' > "$SEED/src/x.ts"
 git -C "$SEED" add -A && git -C "$SEED" commit -q -m head
 HEAD_OID="$(git -C "$SEED" rev-parse HEAD)"
-ORIGIN="$TMP/origin.git"; git init -q --bare "$ORIGIN"
+ORIGIN="$TMP/origin.git"; git init -q --bare -b main "$ORIGIN"
 git -C "$SEED" push -q "$ORIGIN" "main:refs/heads/main" "pr:refs/pull/7/head"
 CLONE="$TMP/clone"; git clone -q "$ORIGIN" "$CLONE"
 OTHER_OID=0123456789abcdef0123456789abcdef01234567
@@ -157,7 +157,7 @@ reset; pr_json pr.json MERGED; run
 # V4: argv and prompt
 reset; { init; say_text 'CLEAN'; result false success CLEAN; } > "$FIX/stream.jsonl"; run
 args="$(grep 'ARGS=-p' "$LOG" | head -1)"; v4=""
-for want in ' -p ' '--agent reviewer' '--tools Read,Grep,Glob ' '--allowedTools Read,Grep,Glob ' \
+for want in 'ARGS=-p ' '--agent reviewer' '--tools Read,Grep,Glob ' '--allowedTools Read,Grep,Glob ' \
   '--permission-mode dontAsk' '--setting-sources project' '--strict-mcp-config' '--max-turns 25 ' \
   '--max-budget-usd 2' '--output-format stream-json' '--verbose'; do
   [[ "$args " == *"$want"* ]] || v4="$v4 missing'$want'"
