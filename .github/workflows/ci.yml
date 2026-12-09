@@ -148,6 +148,9 @@ jobs:
         run: scripts/ci/check-features-map.sh
       - name: Backlog board matches the cards
         run: scripts/ci/check-backlog.sh
+      # B1.111 (D-46): the local pre-merge review's probes, offline with claude and gh shims; node:24-bookworm ships no jq
+      - name: The local pre-merge review refuses, posts once and keeps the base's instructions (review-pr-smoke.sh)
+        run: apt-get update -qq && apt-get install -y -qq jq >/dev/null && scripts/agent/review-pr-smoke.sh
       # gh for the D-27 check (B1.55): node:24-bookworm ships none; Debian's package, unpinned (the lead's choice)
       - name: Install gh
         if: ${{ github.event_name == 'pull_request' }}
