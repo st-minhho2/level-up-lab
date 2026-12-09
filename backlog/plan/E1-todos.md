@@ -1635,3 +1635,71 @@ _tooling · no §_
 - **Tier:** quick · **Depends on:** ~~B1.108~~ (same line of `guard-bash.sh` and the next `hook-smoke.sh` section) ·
   **Owner:** Lead · **Size:** S [estimate]
 - **Work:** `work/B1.109/`
+
+### B1.110 · Metrics miss the E8–E11 14-day CFR re-checks and the rows last read on 2026-10-30
+
+_tooling · no §_
+**Status: Open** — `docs/metrics.md:118` and `:127` schedule `change-failure-rate.sh B8.1 … B9.3` and
+`change-failure-rate.sh B10.1 … B11.3` for 2026-11-30; `grep -c '2026-11-30' docs/metrics.md` finds only those
+schedule lines and the E8 row's "window to 2026-11-30" (3), no reading. Eleven practice rows (`docs/metrics.md:10`,
+`:12`–`:14`, `:16`–`:22`) are still dated 2026-10-30: acceptance-criteria coverage reads 32/32 over seven sections while
+`spec/contracts/` holds 51 files, mutation reads 89.02 % "after #41", and repeated mistakes read 1 against a target of 0.
+L8's verdict (D-29: E10 and E11) stays provisional until the re-check is recorded (D-43).
+
+- **Spec:** none — tooling (`docs/metrics.md`; D-29, D-43); no `src/` change, no section
+- **Test:** `grep -c '2026-10-30' docs/metrics.md` prints 0 and the E8–E11 rows of "Autonomous delivery batches"
+  carry a dated 14-day CFR reading — red because: 11 rows carry 2026-10-30 today and those cells say "pending" or
+  "window to 2026-11-30"
+- **Acceptance:**
+  - `scripts/metrics/change-failure-rate.sh B8.1 B8.2 B8.3 B9.1 B9.2 B9.3` and `… B10.1 B10.2 B10.3 B11.1 B11.2 B11.3`
+    are run; each batch's CFR cell and the "Autonomous delivery" rows show the reading with its date; a repair found
+    after the early close reopens that batch's verdict (D-43).
+  - Each row dated 2026-10-30 is re-measured with its own "How collected" command, or reads n/a with the reason;
+    criteria coverage comes from `scripts/ci/check-ac-coverage.sh` over every shipped section, the mutation score from
+    the latest `mutation` job on `main`.
+  - The Environment quality row counts repeated mistakes in `docs/mistake-log.md` since 2026-10-30.
+  - Only `docs/metrics.md` and `backlog/` change.
+- **Tier:** 0 · **Depends on:** — · **Owner:** Lead · **Size:** S [estimate]
+- **Work:** `work/B1.110/`
+
+### B1.111 · The CI reviewer has never run: `review.yml` ends green without a key (D-26)
+
+_tooling · no §_
+**Status: Open** — `.github/workflows/review.yml:4`: "without it every step is skipped, the job ends green and never
+blocks a merge"; run 44251655037 (`docs/B1.109-done`, 2026-11-18) logs `HAS_KEY: false` and ends `success` in 9 s, as
+do the runs before it. D-26 deferred the key (an organisation account; option A, an organisation-issued key, and
+option B, AWS Bedrock through a GitHub OIDC role, declined "for now"); B stays out of this card (lead, 2026-12-09). So review outside the author's session happens
+only in `/review-loop`, inside the same card session or runner run that wrote the change; no check reviews a PR on its
+own before the lead reads it.
+
+- **Spec:** none — tooling (`.github/workflows/review.yml`; D-26); no `src/` change, no section
+- **Test:** none until D-46 is ruled; the ruling names it (under A: a same-repository, non-draft PR's `review` run
+  logs `present=true` and posts its sticky comment; under D: a smoke probe of the local review script)
+- **Acceptance:** set by D-46 (`work/B1.111/decision-request.md`). Under A: the job authenticates with the
+  organisation-issued key the lead sets as a secret, no Bedrock credential; `permissions` stay `contents: read`; a probe PR shows one
+  blocking finding posted inline; the PR carries `config-change-approved` (D-19). Under D: a script under `scripts/agent/` runs the `reviewer` agent
+  headless with the lead's login, read-only, on a same-repository PR and posts its blocking findings there; no new
+  credential. Under C: D-26 stands and the card
+  closes with the reason.
+- **Tier:** quick · **Depends on:** D-46 · **Owner:** Lead · **Size:** S [estimate]
+- **Work:** `work/B1.111/`
+
+### B1.112 · Merged app checkouts under `.claude/worktrees/` pile up: `worktree-prune.sh` never lists them
+
+_tooling · no §_
+**Status: Open** — `scripts/worktree-prune.sh:5`–`6` handles `.worktrees/<slug>` only and never an app checkout
+(`.claude/worktrees/<name>`); on 2026-12-09 the main checkout holds 65 app checkouts (`ls .claude/worktrees | wc -l`),
+the oldest from 2026-10-30, `git worktree list` holds 66 entries and `git branch` 109. Nothing says which of them are
+merged, so pruning after a merge depends on memory.
+
+- **Spec:** none — tooling (`scripts/worktree-prune.sh`, `scripts/prune-smoke.sh`); no `src/` change, no section
+- **Test:** a `scripts/prune-smoke.sh` probe on layout A (`<main>/.claude/worktrees/app`) whose branch is merged
+  expects a line `[app] <path> merged (<reason>)` and the checkout still present — red because: the script prints
+  nothing for an app checkout today
+- **Acceptance:**
+  - Each run lists every app checkout whose branch is merged, by the same rules as `.worktrees/` (pr, tree, cherry),
+    as `[app] <path> merged (<reason>)`; it never removes an app checkout or its branch (the app owns them).
+  - An app checkout with uncommitted changes or unmerged commits is not listed; `--dry-run` prints the same lines.
+  - Every existing `prune-smoke.sh` probe still passes; bash 3.2-safe; the probe count before and after is stated.
+- **Tier:** quick · **Depends on:** — · **Owner:** Lead · **Size:** S [estimate]
+- **Work:** `work/B1.112/`
