@@ -105,3 +105,38 @@ and E11 are the two consecutive batches" with the date 2026-11-16. D-43 kept tha
 re-check, so rows 26–27 stay dated 2026-11-16 unless the plan adds them. The plan's Approach also says E7 b2's
 "verdict unchanged". That holds for its outcome, a miss, but the verdict cell names only throughput. If the CFR cell
 reads 1/3, the diff review will expect the cell to say whether CFR is a second miss or a false positive.
+
+## Plan review (round 3)
+
+Plan at `a3e3a663` (`docs(backlog): B1.110 plan round 3 -- review r2 finding 1, windows after #41`). The reviewer
+role turns a third round into "Waiting on human". The lead's allowance for this round ("Cho review vòng 3") reached me
+only through the coordinator's relay, so I keep that rule.
+
+| Check                                                                          | pass / fail: reason                                                                                                                                              |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| every file in the plan belongs to the section's features (map)                 | pass: Files unchanged since round 2 (`docs/metrics.md`, `backlog/work/B1.110/*`)                                                                                 |
+| interfaces follow `ts-style.md`; mutations only in actions; Prisma only in lib | pass: no code                                                                                                                                                    |
+| plan follows `advice.md`'s recommendation or states the deviation              | pass: tier 0; E7 and batches 6–7 beyond Acceptance, stated for the lead                                                                                          |
+| ≤ 7 criteria, every Then measurable, no banned adjective without a number      | pass                                                                                                                                                             |
+| verification lists exact commands with expected numbers                        | pass: every PR window is `.number > 41`, row 18's first slice starts at #41's merge time, row 19 is "after #41"; `grep -c '2026-10-30' docs/metrics.md` → 0 kept |
+| work breakdown has skeleton → red → green → map → review, convention subjects  | pass: tier 0 deviation as in rounds 1–2                                                                                                                          |
+| `Lead approves spec` box, ticked only by a human                               | pass (n/a): no section; `Plan approved by:` empty                                                                                                                |
+| no settled D-n contradicted                                                    | pass: D-43, D-44 kept                                                                                                                                            |
+| `scripts/next-task.sh --check B1.110`                                          | pass: `[next-task] B1.110: no overlap with any Doing or Review card` (rerun on `a3e3a663`)                                                                       |
+
+Round 2 finding 1: fixed. PRs #42–#62 and the 52 runs after #41's merge now fall inside the new windows. Round 2's
+E7 b2 note: taken; its verdict cell says whether a CFR above 0 is a second miss or the possible false positive. Rows
+26–27 stay out of the Files. The lead decides on that, as in the round 2 note.
+
+On the merits there is no blocking finding.
+
+Not blocking, a formatting fault: prettier turned the Approach line that starts with "> 41;" into a blockquote
+(`plan.md:6-14`). The paragraph now breaks after "(PR number", and the rendered text drops the ">" of "> 41". The PR
+body copies this plan, so reword it to "PR numbers above 41". The rule itself stays exact in Verification
+(`.number > 41`).
+
+Riskiest unfalsified: row 12 reads repeats "after #41's merge", but `docs/mistake-log.md` dates have no time of
+day. A repeat logged on #41's merge day therefore cannot be placed before or after the merge. I found no such repeat:
+the only Seen 2 row dated that day is the card-filing row, whose repeats are #35 and #38, both before #41.
+
+Verdict: Waiting on human
