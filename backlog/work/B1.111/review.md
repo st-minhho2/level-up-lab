@@ -301,3 +301,60 @@ Verdict: back to code-writer (a probe for the symlink case comes first, as in pa
 Riskiest unfalsified: the live run, unchanged from round 1. It decides whether init lists only the three read tools
 under `--agent reviewer` (frontmatter `Bash, Write, Edit`). It also decides whether Claude Code loads nested memory
 through a symlink, which matters until finding 1 is fixed.
+
+## Diff review (round 3)
+
+Diff at `21477ee8`. Since `d0a8abc0`, three commits landed:
+
+- `635bf118` records review round 2.
+- `ce71eab7` is the `test(agent)` commit: V18 gains a symlink case and V23 is new.
+- `21477ee8` is the `fix(agent)` commit and changes `review-pr.sh` only: `on_disk` now lists `! -type d`.
+
+Probes ran on `$TMPDIR/b1111q`, which pulls HEAD. The mutant copy is `$TMPDIR/b1111m5`, and `$TMPDIR/b1111r` is at
+`ce71eab7` for the red check.
+
+### Command results (last line of each)
+
+| Command                                                          | Result                                                                                            |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test`                     | "All matched files use Prettier code style!" · exit 0 · "Tests 403 passed (403)"                  |
+| `pnpm test:e2e`                                                  | not run. There is no `src/`, `e2e/` or `prisma/` change, and no PostgreSQL on 5433                |
+| `scripts/mutation-gate.sh`                                       | "mutation: CI only, no src/lib or src/actions change"                                             |
+| `/bin/bash scripts/agent/review-pr-smoke.sh` (bash 3.2)          | "23 probes OK"                                                                                    |
+| the same smoke in `node:24-bookworm` (bash 5, root)              | "23 probes OK". V23's newline folder works on Linux too                                           |
+| smoke at `ce71eab7`, script at `d0a8abc0`                        | "1 of 23 probes FAILED": V18 `symlink=present`, as the commit body says                           |
+| `check-config-change.sh`                                         | exit 1, the `config-change-approved` label is missing. This is expected: the PR carries it (D-19) |
+| the other `scripts/ci/check-*.sh`, `next-task.sh --check B1.111` | all OK, with the same lines as rounds 1–2                                                         |
+
+### Checklist
+
+- No test was weakened. After `ce71eab7` no commit touches the smoke, and the range has no merges. Two smoke changes
+  make it stricter:
+  - V18's count now covers links (`! -type d`) and adds the `symlink=absent` check.
+  - V23 is a new probe.
+- Every file is in the plan, and `check-plan-scope.sh` is OK.
+- Round 2, finding 1 (symlink instruction file) is fixed. My probe Q1 at HEAD has the head add
+  `sym/CLAUDE.md -> ../payload.txt`, and the run saw "sym=absent". Q2 has the head replace `.claude` with a link, and
+  the base's hook comes back.
+- The leftover check is pinned. In mutant m5 I deleted `review-pr.sh:125`, and V23 fails (rc=0, posts=1). The
+  coverage gap from round 2 is closed.
+- All three round 1 findings stay fixed: V18–V20 pass.
+
+### Findings
+
+None blocking.
+
+Not blocking:
+
+- `on_disk -d` matches only real folders named `.claude`. A head-added nested link `sub/.claude -> ../x` stays. The
+  root `.claude` comes back from the base (Q2). A nested `.claude` could only add skills or commands, and the run
+  cannot invoke them: it has no Skill or SlashCommand tool, only Read, Grep and Glob. I reasoned this from `find`
+  semantics and the `--tools` list. I did not run it.
+- Round 1's P6 wording (a non-JSON line reports "no verdict") is unchanged. It fails closed.
+
+Verdict: ready for PR. The PR carries `config-change-approved` (D-19), and the lead's live run is the remaining check.
+
+Riskiest unfalsified: the live run on a real PR. It decides whether init under `--agent reviewer` (frontmatter
+`Read, Grep, Glob, Write, Edit, Bash`) with `--tools Read,Grep,Glob` lists only the three read tools. If it lists more,
+every run exits 2 and fails closed. It also decides whether, after a Stop hook block, the model leaves its verdict as
+the last text that opens with one.
