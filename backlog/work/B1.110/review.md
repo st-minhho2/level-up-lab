@@ -63,3 +63,45 @@ Verdict: changes requested
    `<!-- review-pr:<oid> -->`. Counting "lead reviews or change requests" / "human comments" by author counts those
    as human. Exclude comments carrying that marker and say so in the rows. Confirmed in code; whether any such comment
    exists yet I did not check.
+
+## Plan review (round 2)
+
+Plan at `56ea39a6` (`docs(backlog): B1.110 plan round 2 -- review r1 findings 1-7`).
+
+| Check                                                                          | pass / fail: reason                                                                                                                                                                 |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| every file in the plan belongs to the section's features (map)                 | pass: no §; Files still `docs/metrics.md` and `backlog/work/B1.110/*`; the rows are named (10, 12–14, 16–22, 24, 85, 99–104, 118, 127; I read each line)                            |
+| interfaces follow `ts-style.md`; mutations only in actions; Prisma only in lib | pass: no code                                                                                                                                                                       |
+| plan follows `advice.md`'s recommendation or states the deviation              | pass: tier 0, no advice; reading E7 and parallel batches 6–7 is beyond the card's Acceptance and stated for the lead                                                                |
+| ≤ 7 criteria, every Then measurable, no banned adjective without a number      | pass: the card's Test is in Verification with its expected 0                                                                                                                        |
+| verification lists exact commands with expected numbers                        | fail: rows 10, 13, 14, 17 and 18 start at 2026-10-31, but the previous reading ended at #41 (merged 2026-10-30T01:42Z), so PRs #42–#62 and their CI runs are in neither reading (1) |
+| work breakdown has skeleton → red → green → map → review, convention subjects  | pass: tier 0 deviation as in round 1                                                                                                                                                |
+| `Lead approves spec` box, ticked only by a human                               | pass (n/a): no section; `Plan approved by:` empty                                                                                                                                   |
+| no settled D-n contradicted                                                    | pass: D-43 and D-44 kept; my reading on 2026-12-09 changes no E8–E11 verdict (E8 0/3, E9 1/3 by #354, E10 0/3, E11 0/3)                                                             |
+| `scripts/next-task.sh --check B1.110`                                          | pass: `[next-task] B1.110: no overlap with any Doing or Review card` (round 1; the revision changes only plan.md and review.md)                                                     |
+
+Round 1 findings: #1 fixed (windows not named by the old date, `grep -c` → 0 in Verification); #2 fixed (a repeat
+counts only when its prevention existed first; "none yet" excluded); #3 fixed (`--status failure`, one-week
+`--created` slices, `gh run view --json jobs` per red run); #4 fixed (no decision lane; #399 is a miss; command
+given); #5 fixed (E7, batches 6–7, row 24, note 85 read; E7's 1/6 named a possible false positive, stated for the
+lead); #6 fixed (rows named); #7 fixed (`<!-- review-pr:` comments left out).
+
+Verdict: changes requested
+
+1. **A 21-PR gap between the old reading and the new window.** The rows being replaced read "#1–#41" (rows 10, 13,
+   14, 17) and "123 runs … no red run after #26" (row 18). #41 merged at `2026-10-30T01:42:08Z`; the new commands
+   start at `merged:>=2026-10-31` and `--created` from 2026-10-31. Trigger: PRs #42–#62 (21 PRs, among them the card
+   PRs #46, #50, #52, #57, #60) merged before `2026-10-31T00:00Z`, and 52 CI runs (2 failed) were created between
+   #41's merge and the end of that day (`gh run list --created '2026-10-30T01:42:08Z..2026-10-30T23:59:59Z'`). After
+   this card those PRs and runs are in neither reading, so a multi-file PR without a plan or a lint failure there is
+   never counted against a 100 % or 0 target. Fix: name the window by PR number, "after #41" (e.g. `gh pr list
+--state merged --limit 500 --json number,… --jq '.[] | select(.number > 41)'`), and for row 18 start the first
+   slice at #41's merge time, written in the cell as "after #41's merge", so `grep -c '2026-10-30'` still reads 0.
+   Confirmed (ran both queries).
+
+Not blocking: the card's Acceptance says "the 'Autonomous delivery' rows show the reading with its date". The plan
+reads that as the batch table rows 101–104, which the card's Test also names. The practice rows 26 and 27 say "E10
+and E11 are the two consecutive batches" with the date 2026-11-16. D-43 kept that verdict provisional until this
+re-check, so rows 26–27 stay dated 2026-11-16 unless the plan adds them. The plan's Approach also says E7 b2's
+"verdict unchanged". That holds for its outcome, a miss, but the verdict cell names only throughput. If the CFR cell
+reads 1/3, the diff review will expect the cell to say whether CFR is a second miss or a false positive.
