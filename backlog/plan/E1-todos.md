@@ -1681,10 +1681,7 @@ _tooling · no §_
 ### B1.112 · Merged app checkouts under `.claude/worktrees/` pile up: `worktree-prune.sh` never lists them
 
 _tooling · no §_
-**Status: Open** — `scripts/worktree-prune.sh:5`–`6` handles `.worktrees/<slug>` only and never an app checkout
-(`.claude/worktrees/<name>`); on 2026-12-09 the main checkout holds 65 app checkouts (`ls .claude/worktrees | wc -l`),
-the oldest from 2026-10-30, `git worktree list` holds 66 entries and `git branch` 109. Nothing says which of them are
-merged, so pruning after a merge depends on memory.
+**Status: Done** — 0174e37 (#404), prune-smoke 15 -> 22 probes OK (red 18 of 21 at 5a856d99; bash 3.2, compose Postgres), real main checkout --dry-run 63 of 65 app checkouts listed (59 idle, 4 merged), pnpm test 403, mutation: CI only, no src/lib or src/actions change
 
 - **Spec:** none — tooling (`scripts/worktree-prune.sh`, `scripts/prune-smoke.sh`); no `src/` change, no section
 - **Test:** a `scripts/prune-smoke.sh` probe on layout A (`<main>/.claude/worktrees/app`) whose branch is merged
