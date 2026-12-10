@@ -250,3 +250,45 @@ counted as planned on a lead approval that only their own PR bodies state. I cou
 
 Verdict: back to code-writer (the writer of `docs/metrics.md`, here dev-lead): findings 1 and 2 are number fixes;
 finding 3 needs either a number fix or the lead's ruling on the narrower reading.
+
+## Diff review (round 2)
+
+Fix commit `3e1ab798` (`docs(metrics): B1.110 review pass 1 -- red runs once, B2.5's round, row 12 by the rule`)
+touches only `docs/metrics.md`, 4 lines: rows 12, 18, 22 and the E7 b2 row. `git diff --name-only origin/main...HEAD`
+still lists only `docs/metrics.md` and `backlog/work/B1.110/{plan,pr-body,review}.md`.
+
+### Command results (last line of each)
+
+| Command                                                   | Last line                                             |
+| --------------------------------------------------------- | ----------------------------------------------------- |
+| `pnpm lint`                                               | `All matched files use Prettier code style!`          |
+| `pnpm typecheck`                                          | exit 0                                                |
+| `pnpm test`                                               | `Tests  403 passed (403)`                             |
+| `pnpm test:e2e`                                           | `91 passed (2.0m)`                                    |
+| `scripts/mutation-gate.sh`                                | `mutation: CI only, no src/lib or src/actions change` |
+| `check-suppressions` / `-config-change` / `-feat-commits` | `OK` ×3                                               |
+| `check-ac-coverage` / `-spec-sections` / `-features-map`  | `OK` ×3                                               |
+| `scripts/ci/check-backlog.sh`                             | `OK: README matches the cards`                        |
+| `scripts/verify-red.sh B1.110`                            | no `(red)` commit, expected for tier 0                |
+| `grep -c '2026-10-30' docs/metrics.md`                    | `0`                                                   |
+
+### Round 1 findings
+
+| Finding  | Status                                                                                                                                                                                                                                                                |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | fixed: row 18 reads 24 red of 1054 runs, `guards` 20, `test` 3, `e2e` 2, `lint` 1, `mutation` 1, `semgrep` 1, last red run 2026-11-16. This matches my round 1 counts (24 runs by id; API `total_count` 1054). Current stays 2                                        |
+| 2        | fixed: row 22 reads 102/113 (90.3 %), B2.5 added, and the rule names "the highest `Rounds:` value". This matches the tally (11 cards ≥ 2; 102/113 = 90.27 %)                                                                                                          |
+| 3        | fixed: row 12 reads 1 after #41, the probe-only `(red)` commit (#185, again #379), and follows plan.md:36's wording. The other four Seen 2 rows stay excluded for their stated reasons. B1.106 (`backlog/plan/E1-todos.md:1550`) is the owed pre-push check, as cited |
+| note (e) | fixed: the E7 b2 verdict cell now reads "CFR 1/3 is a possible false positive, not judged", the same as its CFR cell                                                                                                                                                  |
+
+None of the superseded figures (103/113, 91.2, 1181, 27 red, `guards` 23, 622, "none counts", "0 after #41", "not a second miss")
+remain in `docs/metrics.md` or `pr-body.md`. `pr-body.md` "Review" and "AC met" still read "pending". dev-lead fills
+them at PR time; that is not a finding.
+
+No new finding.
+
+Riskiest unfalsified: row 13's lane PRs that touch a file outside their checklist (#105, #195, #198, #202, #268) are
+counted as planned on a lead approval that only their own PR bodies state. That is unchanged from round 1 and I could
+not check it.
+
+Verdict: ready for PR
