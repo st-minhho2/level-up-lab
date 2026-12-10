@@ -7,6 +7,14 @@
 # checkout, or the checkout this runs in. Compose always runs with the main checkout's file: a checkout whose own
 # docker-compose.yml predates its `name: level-up-lab` (B1.15) or differs would name another project.
 #
+# App checkouts (B1.112) are listed, never removed: the app owns them and the lead archives the session. One that is
+# exactly <main>/.claude/worktrees/<name>, on a branch, not the checkout this runs in, clean (`git status`, no optional
+# locks: it may be a live session) and holding no registered worktree under it gets one line, cheapest test first:
+#   [app]   <path> idle (no commits beyond <base>; branch <b>)       no commits beyond the base, no gh call
+#   [app]   <path> merged (<reason>; branch <b>)                     merged by the rules below
+# "idle" only says the checkout holds nothing unmerged; the session may still be open, so read the list before
+# archiving. Dirty, unmerged, net to no change, detached or holding a card worktree: no line. --dry-run lists the same.
+#
 # The base is origin/<base> after `git fetch origin <base>` (the local <base> is never pulled in a worktree session);
 # without an origin remote, the local <base>. PRs are squash-merged, so a merged branch is rarely an ancestor of the
 # base. A branch counts as merged when any of these holds (first match wins, printed as the reason):
@@ -99,6 +107,13 @@ is_card_worktree() { # <checkout>/.worktrees/<slug> at any depth under the main 
   [[ -n "$slug" && "$slug" != */* ]]
 }
 
+is_app_checkout() { # <main>/.claude/worktrees/<name>, exactly one level (B1.112)
+  local name
+  case "$1" in "$MAIN"/.claude/worktrees/*) ;; *) return 1 ;; esac
+  name="${1#"$MAIN"/.claude/worktrees/}"
+  [[ -n "$name" && "$name" != */* ]]
+}
+
 # list_orphans <claimed>: prints the wt_* schemas not in the space-separated <claimed> list, one per line
 list_orphans() {
   local s
@@ -168,6 +183,21 @@ ask() { # ask <question>: yes only on y/Y from a terminal
   [[ "$answer" == [yY] ]]
 }
 
+# list_app <path> <branch>: one [app] line for a clean app checkout with nothing under it that is idle or merged
+list_app() {
+  local path="$1" branch="$2" status reason rc
+  status="$(git --no-optional-locks -C "$path" status --porcelain 2>/dev/null </dev/null)" || return 0
+  [[ -z "$status" ]] || return 0
+  # a card worktree inside it would go with an archived app checkout, and its own status is not in this one's
+  grep -qF -- "$path/" <<< "$WT_PATHS" && return 0
+  if [[ "$(git rev-list --count "$BASE_REF..refs/heads/$branch" 2>/dev/null || echo x)" == 0 ]]; then
+    echo "[app]   $path idle (no commits beyond $BASE_SHOW; branch $branch)"; apps=$((apps + 1)); return 0
+  fi
+  reason="$(merged_reason "$branch")" && rc=0 || rc=$?
+  [[ $rc -eq 0 ]] || return 0
+  echo "[app]   $path merged ($reason; branch $branch)"; apps=$((apps + 1))
+}
+
 # One worktree record: removes it or adds its schema to $claimed.
 handle() {
   local path="$1" branch="$2" reason="" rc=0
@@ -184,6 +214,11 @@ handle() {
       fi
       gone=$((gone + 1))
     fi
+    return 0
+  fi
+  if is_app_checkout "$path"; then # listed at most, never removed (B1.112)
+    claimed="$claimed $(schema_of "$path")"
+    [[ "$path" != "$ROOT" && -n "$branch" ]] && list_app "$path" "$branch"
     return 0
   fi
   if [[ "$path" == "$ROOT" ]] || ! is_card_worktree "$path" || [[ -z "$branch" ]]; then
@@ -211,7 +246,8 @@ handle() {
   pruned=$((pruned + 1))
 }
 
-pruned=0; gone=0; gone_branches=""; claimed=""; wt_path=""; wt_branch=""
+pruned=0; gone=0; apps=0; gone_branches=""; claimed=""; wt_path=""; wt_branch=""
+WT_PATHS="$(git worktree list --porcelain | sed -n 's/^worktree //p')"
 while IFS= read -r line <&3; do
   case "$line" in
     worktree\ *) wt_path="${line#worktree }" ;;
@@ -232,4 +268,4 @@ if postgres_running; then
 else
   echo "[prune] postgres not running; orphan list skipped"
 fi
-echo "[prune] done: $pruned worktree(s) removed, $gone gone worktree(s) cleaned (base $BASE_SHOW)"
+echo "[prune] done: $pruned worktree(s) removed, $gone gone worktree(s) cleaned, $apps app checkout(s) listed (base $BASE_SHOW)"
