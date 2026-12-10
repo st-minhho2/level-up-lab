@@ -72,3 +72,56 @@ Costs to state, not blocking:
 - A clean, merged app checkout that holds an unmerged `.worktrees/<slug>` (layout N, gitignored, so `status` does
   not see it) would still be listed as merged. Archiving that checkout would delete the nested directory. I
   measured 0 of 65 such checkouts today, so this is a note for the `[app]` line or the header, not a probe.
+
+## Plan review (round 2)
+
+Plan at `ad6f0bce`. What I ran, read-only:
+
+- `scripts/next-task.sh --check B1.112` → `[next-task] B1.112: no overlap with any Doing or Review card`
+- `scripts/agent/tier.sh backlog/work/B1.112/plan.md` → `medium`
+- `git --no-optional-locks status --porcelain` over the 65 real app checkouts → 8.29 s in total, about 0.13 s each,
+  with all 65 clean
+
+How round 1 was answered:
+
+| Round 1                    | Answer in the revised plan                                                                                                                                                                                                                                                                               | Result |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| #1 the real-checkout yield | The plan adopts option (b): idle checkouts are listed too, as `[app] <path> idle (no commits beyond <base>; branch <b>)`. It is stated as going beyond the card's Acceptance. The plan expects about 63 of 65: 4 merged and 59 idle, with the 2 detached not listed. That matches my round 1 measurement | pass   |
+| #2 the `gh` cost           | The checks run in the order status, then `rev-list --count`, then `gh` only when the branch has commits: 4 `gh` calls today, about 0.8 s each, instead of 63                                                                                                                                             | pass   |
+| #3 Postgres                | A Precondition paragraph covers the red step, the green step and the hand mutants, and names what runs without Postgres                                                                                                                                                                                  | pass   |
+| #4 one level, no deeper    | P21 adds `D` at `.claude/worktrees/x/deep`, and the mutant "any non-card worktree is an app checkout" is expected to fail P21. I traced this: under that mutant, `D` (merged, clean, no worktree under it) would be listed, and the main checkout is still excluded because every worktree sits under it | pass   |
+| note `--no-optional-locks` | It is in the status command                                                                                                                                                                                                                                                                              | pass   |
+| note nested worktree       | Not listed (P20): `A` still holds `live-g` after P1–P15, so P20 shows the nested check. Without that check, `A` (`claude/app`, no commits) would be listed as idle                                                                                                                                       | pass   |
+
+| Check                                                                             | Result                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| every file in the plan belongs to the section's features (map)                    | pass: the same 3 files plus paperwork; tooling, with no § and no map row                                                                                                                                                             |
+| interfaces follow `ts-style.md`; mutations only in actions; Prisma only in lib    | pass (n/a): bash only. The two `[app]` line shapes, the summary and `is_app_checkout` are pasted                                                                                                                                     |
+| plan follows `advice.md`'s recommendation or states the deviation                 | pass: "no advice (tier quick)". The deviation from the card (the idle group) is stated with its source                                                                                                                               |
+| ≤ 7 criteria, every Then measurable, no banned adjective without a number         | pass: P16–P21 each name the line and its kind, and the summary count is 2                                                                                                                                                            |
+| verification lists exact commands with expected numbers                           | pass: `prune-smoke.sh` → 21 ok, 0 FAIL. The red split is P16, P19 and P21's count failing, with P17, P18 and P20 passing. `pnpm test` 403 (I re-ran it in round 1: 403 passed). The real checkout expects about 4 merged and 59 idle |
+| work breakdown has skeleton → red → green → map → review with convention subjects | pass for tooling: test → chore → review, as in B1.103–B1.109                                                                                                                                                                         |
+| `Lead approves spec` box, ticked only by a human                                  | pass (n/a): there is no spec section. I ticked nothing                                                                                                                                                                               |
+| no settled D-n contradicted                                                       | pass: D-19 (no `CONFIG_PROTECTED` path), D-28 (medium), D-27 (interactive card, keeps the lead's gate)                                                                                                                               |
+| `next-task.sh --check B1.112` says no overlap                                     | pass: `[next-task] B1.112: no overlap with any Doing or Review card`                                                                                                                                                                 |
+
+Verdict: approved (ready for the lead's gate, not approved for build)
+
+Costs the lead should read before `approve` (not blocking):
+
+- **"idle" means no commits, not unused.** The idle test is clean, no commits beyond the base and no worktree under
+  the checkout. A session that is still open but has not committed (the usual state of an app checkout here, since
+  the work goes to `.worktrees/`) passes the same test. So an `idle` line can name a live session, unless the
+  script runs from inside that checkout. I could not count the live ones: `lsof -d cwd` returned nothing usable.
+  The line's parenthetical gives the real test. Either the header or the guide row should say that `idle` does not
+  mean the session is closed, or the line should use the parenthetical wording alone.
+- **The idle group is not in the card's Acceptance, and the card is not amended.** I could not verify the lead's
+  choice ("Liệt kê cả 2 nhóm"): it reached me through the coordinator. The lead's own `Plan approved by:` line is
+  what makes it binding. The closing status line should name it.
+- **Runtime:** one `git status` per app checkout adds about 8.3 s per run at today's 65 checkouts (measured). The plan
+  states the cost without a number.
+- **Length:** the plan is 71 lines, against the one-screen limit of about 40 in `planning.md`. Recent tooling plans
+  are longer still (B1.108: about 190 lines), so I note this rather than block on it.
+- `gh` before the count has no probe, and that is stated. In a merge-commit PR, the head tip is an ancestor of the
+  base, so such a checkout reads as `idle` and not `merged (pr #n)`. The repository squash-merges, so the label
+  differs only in that case and nothing is removed.
