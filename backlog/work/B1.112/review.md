@@ -125,3 +125,91 @@ Costs the lead should read before `approve` (not blocking):
 - `gh` before the count has no probe, and that is stated. In a merge-commit PR, the head tip is an ancestor of the
   base, so such a checkout reads as `idle` and not `merged (pr #n)`. The repository squash-merges, so the label
   differs only in that case and nothing is removed.
+
+## Diff review (round 1)
+
+Range `origin/main...HEAD` (test `5a856d99`, chore `c0eef6df`). Scope: tooling (`scripts/`), no `src/`, `prisma/`, `e2e/`.
+
+### Command results (last line of each, run by me)
+
+| Command                                    | Last line                                                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                                | All matched files use Prettier code style!                                                           |
+| `pnpm typecheck`                           | `tsc --noEmit` (no error output)                                                                     |
+| `pnpm test`                                | Tests 403 passed (403)                                                                               |
+| `pnpm test:e2e`                            | 91 passed (2.1m)                                                                                     |
+| `scripts/mutation-gate.sh`                 | mutation: CI only, no src/lib or src/actions change                                                  |
+| `ci/check-suppressions.sh`                 | OK: no new suppressions                                                                              |
+| `ci/check-config-change.sh`                | OK: no protected config changed                                                                      |
+| `ci/check-feat-commits.sh`                 | OK: no feat commit touches tests                                                                     |
+| `ci/check-ac-coverage.sh`                  | OK: every criterion of a shipped section has a test                                                  |
+| `ci/check-spec-sections.sh`                | OK: sections cited: 1 … 53                                                                           |
+| `ci/check-features-map.sh`                 | OK                                                                                                   |
+| `ci/check-plan-scope.sh`                   | OK: chore/B1.112-app-checkouts stays inside the approved plan of B1.112                              |
+| `ci/check-backlog.sh`                      | OK: README matches the cards                                                                         |
+| `scripts/verify-red.sh B1.112`             | `::error::no 'test(<pkg>): B1.112 … (red)' commit` (expected: not vitest, no `(red)` marker, B1.106) |
+| `next-task.sh --check B1.112`              | [next-task] B1.112: no overlap with any Doing or Review card                                         |
+| `prune-smoke.sh` on head (`/bin/bash` 3.2) | [prune-smoke] 21 of 21 ok, 0 FAIL                                                                    |
+| `prune-smoke.sh` on `origin/main`'s script | [prune-smoke] 18 of 21 ok, FAIL: P16 P19 P21 (the red, as planned)                                   |
+| `git diff --stat origin/main...HEAD`       | 6 files changed, 331 insertions(+), 4 deletions(-)                                                   |
+
+### Hand mutants (copies under `$TMPDIR`, each run through `prune-smoke.sh`)
+
+| Mutant                                                       | Result                    |
+| ------------------------------------------------------------ | ------------------------- |
+| m1 drop the clean check (`[[ -z "$status" ]] \|\| return 0`) | killed: FAIL P17 P21      |
+| m2 drop the nested-worktree check (`grep -qF -- "$path/"`)   | killed: FAIL P20 P21      |
+| m3 drop `"$path" != "$ROOT"` in `handle()`                   | **survives: 21 of 21 ok** |
+| m4 `is_app_checkout` accepts any depth                       | killed: FAIL P2 P8 P21    |
+| m5 nested check without the trailing `/` (self-match)        | killed: FAIL P16 P19 P21  |
+
+### Checklist
+
+| Check                                                                | Result                                                                                                               |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| every Acceptance line has a probe whose check matches it             | pass: Acc. 1 P16; Acc. 2 P17, P18, `--dry-run` in P16/P19; Acc. 3 21/21 under bash 3.2, count 15 → 21                |
+| no test weakened after the test commit                               | pass: `git log --first-parent --no-merges 5a856d99..HEAD -- '*.test.*' e2e/ scripts/prune-smoke.sh` empty; no merges |
+| every changed file in `plan.md`                                      | pass (check-plan-scope OK)                                                                                           |
+| interfaces match the plan (flags, exit codes, line formats, summary) | pass; the only other reader of `[prune] done:` is prune-smoke.sh:238 (prefix match)                                  |
+| every plan-stated condition would fail a probe if reverted           | **fail: "not the checkout running the script" (finding 1)**                                                          |
+| Zod / Prisma / raw SQL / migration                                   | n/a (no `src/`, `prisma/`)                                                                                           |
+| no secret, no suppression                                            | pass                                                                                                                 |
+| features map row                                                     | n/a (no §)                                                                                                           |
+
+### Findings
+
+```
+[1] KIND: coverage
+    WHERE: scripts/worktree-prune.sh:221 (`[[ "$path" != "$ROOT" && -n "$branch" ]] && list_app …`); scripts/prune-smoke.sh:254-288
+    DEFECT: the plan's "not the checkout running the script" exclusion has no probe; deleting `"$path" != "$ROOT"` (m3) keeps prune-smoke at 21 of 21.
+    TRIGGER: run `worktree-prune.sh --dry-run --no-fetch` from inside a clean app checkout on a branch with no commits beyond the base (probe repo under $TMPDIR, `.claude/worktrees/idle`).
+    WRONG BEHAVIOUR: the code under review is right (prints no `[app]` line, summary 0 listed), but m3 prints `[app]   <path> idle (no commits beyond main; branch claude/idle)` for the live session the script runs in, and no probe fails. Plan review r2 accepted the live-session cost of the idle group on the ground that this exclusion holds, and the lead runs the prune from an app checkout (P8's layout), so its regression would go unseen.
+    CONFIDENCE: confirmed (ran head and m3 on the probe repo; ran m3 through prune-smoke)
+```
+
+Needed: a hardening `test(scripts): B1.112 …` commit in `scripts/prune-smoke.sh` (already in the plan's Files) that runs the
+prune from inside `A5` (or `A2`) and checks no `[app]   $A5 ` line and the summary's count one lower. It passes on head and fails on m3.
+
+### The coordinator's five questions (not findings)
+
+- (a) `grep -qF -- "$path/"`: a substring match. A false match needs a registered worktree whose path contains
+  `<main>/.claude/worktrees/<name>/` without lying under it, so it would have to be outside the main checkout at a path that
+  embeds main's full absolute path. Its only effect is a missing line. m5 shows the trailing `/` is what stops the self-match.
+  Related, and also conservative: `WT_PATHS` is read before the loop, so an app checkout is not listed in the run that prunes
+  its last nested card worktree, or while a stale nested record remains (under `--dry-run` that lasts until a real run's
+  `git worktree prune`). The next run lists it.
+- (b) Traced on an unborn-branch app checkout (`checkout --orphan`, clean): `rev-list` fails, `x` ≠ 0, `merged_reason`
+  returns 2, so it is not listed and the exit is 0. Two `fatal: ambiguous argument 'refs/heads/claude/orph'` lines go to
+  stderr (cosmetic, new only for this rare shape).
+- (c) Safe. In `handle()`, the `&&` list is followed by `return 0`, so a false test never ends the function. `list_app` exits
+  0 on every path (early `return 0`, final assignment), and its internal `grep … && return 0` is not the last element of its
+  list. A run from the app checkout itself (test false) exits 0.
+- (d) A failing `git status` means no line: the conservative direction, since nothing is listed that cannot be read.
+- (e) Read-only re-count: `git worktree list --porcelain` has 63 app checkouts on a branch and 2 detached (65), and 68 entries
+  in all. I did not re-run the 59 idle / 4 merged split [unverified]: the real dry-run fetches and `merge-tree --write-tree`
+  writes objects into the shared `.git`, which is outside `$TMPDIR`.
+
+Verdict: back to test-writer
+
+Riskiest unfalsified: the `merged (pr #n)` reason for an app checkout. The smoke's `gh` shim is offline, so P16 reaches only
+tree or cherry, and the real-checkout 4-merged count was not re-run by me.
