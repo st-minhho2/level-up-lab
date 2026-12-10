@@ -68,4 +68,5 @@ checkout); the red step, the green step and the hand mutants stop if it is down.
 | 2    | session  | listing, header, summary, guide | `chore(scripts): B1.112 worktree-prune lists idle and merged app checkouts` |
 | 3    | reviewer | diff review (≤ 3)               | `docs(backlog): B1.112 review pass N`                                       |
 
-Plan review: pending · Plan approved by: · Rounds: 1
+Plan review: approved, round 2 · Plan approved by: · Rounds: 1 (plan round 2: review r1 findings 1–4; the idle group
+chosen by the lead)
