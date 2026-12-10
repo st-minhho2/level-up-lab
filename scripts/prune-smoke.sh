@@ -23,6 +23,13 @@
 #       no change)
 #   P15 N branch = a file added then dropped, directory deleted → schema dropped, branch kept (net to no change),
 #       metadata gone
+#   B1.112, app checkouts (`.claude/worktrees/<name>`) are listed, never removed:
+#   P16 merged and clean → "[app] <path> merged (…)", directory, branch and schema stay, also under --dry-run
+#   P17 merged with an uncommitted edit → not listed     P18 an unmerged commit → not listed
+#   P19 no commits beyond the base, clean → "[app] <path> idle (…)", also under --dry-run
+#   P20 A, holding card worktrees under it → not listed
+#   P21 a merged worktree at .claude/worktrees/x/deep → not listed; the summary counts 2 app checkouts
+#   P22 run from inside A5 (idle): A5 itself not listed, A2 still is, the summary counts 1 (review pass 1)
 #
 # Isolation: the throwaway main checkout is named like the real one, so compose resolves the running server's
 # project; COMPOSE_* is unset. A docker shim first on PATH forwards only `compose -f <throwaway repo>/…/
@@ -244,6 +251,47 @@ group P14 "M branch = a commit and its revert, never on origin: kept with direct
 check "gone net-empty schema left" no_schema "$(sch net-s)"; check "gone net-empty branch deleted" has_branch "feat/$P-net-s"; check "gone net-empty metadata kept" unlisted "$WS"
 check "no 'kept (commits net to no change' line" said "branch feat/$P-net-s kept (commits net to no change vs origin/main)"
 group P15 "N branch = a file added then dropped, directory deleted: schema dropped, branch kept"
+
+# B1.112: app checkouts beside A (claude/app, which holds card worktrees, is left as it is)
+mkapp() { # mkapp <dir> <branch>: an app checkout on its own branch from main; prints the directory
+  git -C "$M" worktree add -q -b "$2" "$1" main; printf '%s' "$1"
+}
+A2="$(mkapp "$M/.claude/worktrees/app2" claude/app2)"; commit_wt "$A2" a2.txt; squash_merge "$A2" a2.txt
+pgt -c "CREATE SCHEMA \"$(schema_of app2)\"" >/dev/null
+A3="$(mkapp "$M/.claude/worktrees/app3" claude/app3)"; commit_wt "$A3" a3.txt; squash_merge "$A3" a3.txt
+echo edit >> "$A3/a3.txt"
+A4="$(mkapp "$M/.claude/worktrees/app4" claude/app4)"; commit_wt "$A4" a4.txt
+A5="$(mkapp "$M/.claude/worktrees/app5" claude/app5)"
+mkdir -p "$M/.claude/worktrees/x"
+DP="$(mkapp "$M/.claude/worktrees/x/deep" claude/deep)"; commit_wt "$DP" dp.txt; squash_merge "$DP" dp.txt
+BEFORE="$(snapshot)"
+prune "$M" --dry-run; DRY="$OUT"
+check "dry-run exit $RC" rc_is 0; check "dry-run changed state" same "$BEFORE" "$(snapshot)"
+check "dry-run did not list A2 merged" said "[app]   $A2 merged ("
+prune "$M"
+check "exit $RC" rc_is 0
+check "A2 not listed merged" said "[app]   $A2 merged ("
+check "A2 directory removed" has_dir "$A2"; check "A2 branch deleted" has_branch claude/app2
+check "A2 unlisted as worktree" listed "$A2"; check "A2 schema dropped" has_schema "$(schema_of app2)"
+group P16 "app checkout merged and clean: listed [app] merged, nothing removed, also under --dry-run"
+check "A3 listed though dirty" unsaid "[app]   $A3 "; check "A3 removed" has_dir "$A3"
+group P17 "app checkout merged but with an uncommitted edit: not listed"
+check "A4 listed though unmerged" unsaid "[app]   $A4 "; check "A4 removed" has_dir "$A4"
+group P18 "app checkout with an unmerged commit: not listed"
+check "A5 not listed idle" said "[app]   $A5 idle (no commits beyond origin/main; branch claude/app5)"
+check "dry-run did not list A5 idle" grep -qF -- "[app]   $A5 idle (" "$DRY"
+check "A5 removed" has_dir "$A5"; check "A5 branch deleted" has_branch claude/app5
+group P19 "app checkout with no commits beyond the base and clean: listed [app] idle"
+check "A listed though it holds card worktrees" unsaid "[app]   $A "; check "A removed" has_dir "$A"
+group P20 "app checkout holding a card worktree under it: not listed"
+check "deeper worktree listed" unsaid "[app]   $DP "; check "deeper worktree removed" has_dir "$DP"
+check "summary does not count 2" said ", 2 app checkout(s) listed"
+group P21 "a worktree deeper than one level under .claude/worktrees/: not listed; the summary counts 2"
+prune "$A5" --dry-run
+check "exit $RC" rc_is 0
+check "the running app checkout listed" unsaid "[app]   $A5 "; check "A2 not listed from A5" said "[app]   $A2 merged ("
+check "summary does not count 1" said ", 1 app checkout(s) listed"
+group P22 "run from inside an idle app checkout: that checkout is not listed (review pass 1)"
 
 # --- isolation ----------------------------------------------------------------------------------------------------
 iso=0
