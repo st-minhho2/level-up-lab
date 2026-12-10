@@ -29,6 +29,7 @@
 #   P19 no commits beyond the base, clean → "[app] <path> idle (…)", also under --dry-run
 #   P20 A, holding card worktrees under it → not listed
 #   P21 a merged worktree at .claude/worktrees/x/deep → not listed; the summary counts 2 app checkouts
+#   P22 run from inside A5 (idle): A5 itself not listed, A2 still is, the summary counts 1 (review pass 1)
 #
 # Isolation: the throwaway main checkout is named like the real one, so compose resolves the running server's
 # project; COMPOSE_* is unset. A docker shim first on PATH forwards only `compose -f <throwaway repo>/…/
@@ -286,6 +287,11 @@ group P20 "app checkout holding a card worktree under it: not listed"
 check "deeper worktree listed" unsaid "[app]   $DP "; check "deeper worktree removed" has_dir "$DP"
 check "summary does not count 2" said ", 2 app checkout(s) listed"
 group P21 "a worktree deeper than one level under .claude/worktrees/: not listed; the summary counts 2"
+prune "$A5" --dry-run
+check "exit $RC" rc_is 0
+check "the running app checkout listed" unsaid "[app]   $A5 "; check "A2 not listed from A5" said "[app]   $A2 merged ("
+check "summary does not count 1" said ", 1 app checkout(s) listed"
+group P22 "run from inside an idle app checkout: that checkout is not listed (review pass 1)"
 
 # --- isolation ----------------------------------------------------------------------------------------------------
 iso=0
