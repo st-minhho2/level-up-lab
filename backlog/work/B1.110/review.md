@@ -140,3 +140,113 @@ day. A repeat logged on #41's merge day therefore cannot be placed before or aft
 the only Seen 2 row dated that day is the card-filing row, whose repeats are #35 and #38, both before #41.
 
 Verdict: Waiting on human
+
+## Diff review (round 1)
+
+Diff `origin/main...HEAD` (`origin/main` at 42f3b958; the reviewer may not fetch): `docs/metrics.md` (7d0b95c9 CFR
+cells, ff752710 stale rows) and `backlog/work/B1.110/{plan,review,pr-body}.md`. Every reading was re-run on 2026-12-10.
+
+### Command results (last line of each)
+
+| Command                                | Last line                                                                                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                            | `All matched files use Prettier code style!` (exit 0)                                                                                              |
+| `pnpm typecheck`                       | `tsc --noEmit` (exit 0)                                                                                                                            |
+| `pnpm test`                            | `Tests  403 passed (403)`                                                                                                                          |
+| `pnpm test:e2e`                        | `91 passed (2.0m)`. The first run failed 90 of 91 because the worktree schema had no tables. `pnpm db:deploy` fixed it; the diff was not the cause |
+| `scripts/mutation-gate.sh`             | `mutation: CI only, no src/lib or src/actions change`                                                                                              |
+| `scripts/ci/check-suppressions.sh`     | `OK: no new suppressions`                                                                                                                          |
+| `scripts/ci/check-config-change.sh`    | `OK: no protected config changed`                                                                                                                  |
+| `scripts/ci/check-feat-commits.sh`     | `OK: no feat commit touches tests`                                                                                                                 |
+| `scripts/ci/check-ac-coverage.sh`      | `OK: every criterion of a shipped section has a test`                                                                                              |
+| `scripts/ci/check-spec-sections.sh`    | `OK: sections cited: 1 … 53`                                                                                                                       |
+| `scripts/ci/check-features-map.sh`     | `OK`                                                                                                                                               |
+| `scripts/ci/check-backlog.sh`          | `OK: README matches the cards`                                                                                                                     |
+| `scripts/verify-red.sh B1.110`         | `no 'test(<pkg>): B1.110 … (red)' commit`. Expected: tier 0 has no red commit                                                                      |
+| `grep -c '2026-10-30' docs/metrics.md` | `0` (the card's Test)                                                                                                                              |
+| `git diff --stat origin/main...HEAD`   | 4 files: `docs/metrics.md` and 3 files under `backlog/work/B1.110/`                                                                                |
+
+Probe on a clone at `$TMPDIR/b1110/c`: I restored `docs/metrics.md` as of 7d0b95c9 (without ff752710). `grep -c '2026-10-30'` then returns
+11, so the card's Test catches a revert of the stale-row commit. Nothing checks the CFR commit mechanically; its cells were
+re-read below.
+
+### Checklist
+
+| Check                                                                                            | Result                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| every changed file is in `plan.md`                                                               | pass                                                                                                                                                     |
+| no test weakened (`git log <base>..HEAD -- '*.test.*' e2e/`)                                     | pass: no test or e2e file touched                                                                                                                        |
+| rows touched only within the Files list (rows 10, 12–14, 16–22, 24, 40–41, 85, 99–104, 118, 127) | pass                                                                                                                                                     |
+| no secret, no suppression, no code, Prisma or SQL                                                | pass                                                                                                                                                     |
+| row 10, 14, 17, 19: 0 reviews, 0 comments on PRs > 41                                            | pass: 322 PRs after #41, 363 in all; 0 reviews, 0 comments, 0 `<!-- review-pr:` comments                                                                 |
+| row 12                                                                                           | **fail**: finding 3                                                                                                                                      |
+| row 13: 284/302, 18 misses                                                                       | pass: 302 multi-file PRs after #41; the 18 misses listed are exactly the unplanned ones; the plan.md of all 8 card-plan PRs is approved at `origin/main` |
+| row 16: 31 active rows, no `shared-state` tag, "Retired" empty                                   | pass                                                                                                                                                     |
+| row 18 headline: `lint` 1, `semgrep` 1, `typecheck` 0                                            | pass; run ids and causes confirmed in the logs. Supporting counts: **fail**, finding 1                                                                   |
+| row 20: 307/307 over 53 sections                                                                 | pass (`criteria=` / `covered=` summed)                                                                                                                   |
+| row 21: 92.91 %, actions 100, lib 92.08, run 48229659155                                         | pass: the latest push run on `main` (42f3b958, success); the Stryker rows match                                                                          |
+| row 22                                                                                           | **fail**: finding 2                                                                                                                                      |
+| CFR: B8–B9 1/6 (#354 vs B9.1), B10–B11 0/6, E7 b1 0/3, b2 1/3 (#354 vs B7.5), batches 6–7 0/6    | pass: `change-failure-rate.sh` output matches cell for cell                                                                                              |
+| "final" on batches 6–7, E7 b1, E8, E10, E11                                                      | pass: the last merge of the batch PRs was #366 on 2026-11-16, so every 14-day window closed by 2026-11-30                                                |
+
+### Findings
+
+```
+[1] KIND: correctness
+    WHERE: docs/metrics.md:18 (How collected)
+    DEFECT: The weekly `--created` slices share their boundary days, so the runs of 2026-11-06 and 2026-11-13 were counted twice.
+    TRIGGER: date-only inclusive ranges after the first slice. `created=2026-10-30..2026-11-06` → 628 runs, 17 red;
+             `2026-11-06..2026-11-13` → 130, 3; `2026-11-13..2026-11-20` → 414, 7. These are the cell's 622 (minus 6
+             runs before #41's merge), 130, 414 and 27. Red runs 42150318993 and 42152804780 (2026-11-06) and
+             43393872568 (2026-11-13) each appear in two slices
+    WRONG BEHAVIOUR: the cell reads "622, 130, 414 … 1181 in all … 27 red; `guards` 23". Exact 7-day slices from
+             2026-10-30T01:42:08Z give 569, 56, 414, 0, 0, 15 = 1054 runs, and the API `total_count` for
+             `created>=2026-10-30T01:42:08Z` is also 1054. They give 24 red runs and `guards` 20; `test` 3, `e2e` 2,
+             `lint` 1, `mutation` 1, `semgrep` 1 are unchanged. The Current value (2) is unaffected. The last red run is
+             2026-11-16 (43917365467), so "none after 2026-11-20" is true but loose
+    CONFIDENCE: confirmed (ran both slicings and `gh run view --json jobs` on all 24 runs)
+
+[2] KIND: correctness
+    WHERE: docs/metrics.md:22 (Current, How collected)
+    DEFECT: B2.5's second lead round is not counted.
+    TRIGGER: `git show origin/main:backlog/work/B2.5/plan.md` has two Rounds lines: line 85 `Rounds: 1` and line 87
+             "Round 2 (phase B amendment) … Plan approved by: lead (session reply "Approve"), 2026-10-31 · Rounds: 2".
+             It is the only plan with more than one Rounds value, and the count read only the first. B2.3 (`Rounds: 2`
+             for its phase B re-approval) and B1.58 ("Changed after approval", `Rounds: 2`) record the same kind of
+             re-approval and are counted
+    WRONG BEHAVIOUR: the row reads 103/113 (91.2 %) and lists 10 cards. Reading the last Rounds value per plan gives
+             102/113 (90.3 %), with B2.5 (2) added. The row still meets ≥ 90 %, by 0.3 points
+    CONFIDENCE: confirmed (tallied the Rounds values of all 113 plan.md files on origin/main)
+
+[3] KIND: plan-mismatch
+    WHERE: docs/metrics.md:12 (Current "0 after #41"; How collected)
+    DEFECT: The approved rule counts a repeat when the row "names a rule, hook or script that existed before the
+            repeat". Mistake-log row 31 meets that rule, but the diff leaves it out.
+    TRIGGER: docs/mistake-log.md:31 names CI `guards` (`scripts/verify-red.sh --auto`) as its prevention. That script
+             already failed PR #185 for the same shape on 2026-11-03, and the mistake happened again on 2026-11-16
+             (B1.103, PR #379), after #41. The rule it enforces, "a vitest file in every `(red)` commit", is the one
+             the second commit broke
+    WRONG BEHAVIOUR: under plan.md:36 the row reads 1 (row 31), not 0. The cell excludes the row as "prevention still
+             owed". That reads "prevention" as before the push, a narrowing plan.md does not state. Either count it
+             (Current 1, which misses the target 0) or have the lead approve the narrower reading and write it into
+             the cell
+    CONFIDENCE: confirmed against plan.md's text (whether detection after the push counts as prevention is for the lead)
+```
+
+### Notes, not blocking
+
+- (b) Row 13: PR #43 is not a filing-lane PR. It creates the lane and touches `.claude/rules/planning.md` and
+  `docs/metrics.md`, and its body reads "Plan approved by: pending". It counts as planned only on the precedent the row
+  already cites for #17, #26 and #41 (`config-change-approved` label plus the lead's merge, label checked). Lane PRs that
+  touch a file outside their checklist are #105, #195, #198, #202 and #268 (a lead approval stated in each body), and the
+  closing PRs that touch `docs/metrics.md` (dev-lead.md:100's per-card row). All of them are counted as planned. The
+  result stands either way.
+- (e) E7 b2: the CFR cell says "possible false positive, not judged", but the verdict cell says "not a second miss",
+  which is a judgement. The plan asked the verdict cell to say which one it is. "Possible false positive, unjudged" in
+  both cells would be consistent.
+
+Riskiest unfalsified: row 13's lane PRs that touch a file outside their checklist (#105, #195, #198, #202, #268) are
+counted as planned on a lead approval that only their own PR bodies state. I could not check those session approvals.
+
+Verdict: back to code-writer (the writer of `docs/metrics.md`, here dev-lead): findings 1 and 2 are number fixes;
+finding 3 needs either a number fix or the lead's ruling on the narrower reading.
