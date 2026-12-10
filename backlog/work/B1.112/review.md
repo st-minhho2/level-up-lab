@@ -213,3 +213,62 @@ Verdict: back to test-writer
 
 Riskiest unfalsified: the `merged (pr #n)` reason for an app checkout. The smoke's `gh` shim is offline, so P16 reaches only
 tree or cherry, and the real-checkout 4-merged count was not re-run by me.
+
+## Diff review (round 2)
+
+New since round 1: `789ade9e test(scripts): B1.112 review pass 1 -- the running app checkout is not listed` (prune-smoke.sh,
++6 lines, P22 only) and `419826c5 chore(scripts): B1.112 review pass 1 -- the guide names P22` (scripts/CLAUDE.md, one row).
+`scripts/worktree-prune.sh` is unchanged since `c0eef6df` (`git diff --quiet` and byte-identical to my round 1 copy).
+
+### Command results (last line of each, run by me)
+
+| Command                                    | Last line                                                                                          |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                                | All matched files use Prettier code style!                                                         |
+| `pnpm typecheck`                           | `tsc --noEmit` (no error output)                                                                   |
+| `pnpm test`                                | Tests 403 passed (403)                                                                             |
+| `pnpm test:e2e`                            | 91 passed (2.0m)                                                                                   |
+| `scripts/mutation-gate.sh`                 | mutation: CI only, no src/lib or src/actions change                                                |
+| `ci/check-suppressions.sh`                 | OK: no new suppressions                                                                            |
+| `ci/check-config-change.sh`                | OK: no protected config changed                                                                    |
+| `ci/check-feat-commits.sh`                 | OK: no feat commit touches tests                                                                   |
+| `ci/check-ac-coverage.sh`                  | OK: every criterion of a shipped section has a test                                                |
+| `ci/check-spec-sections.sh`                | OK: sections cited: 1 … 53                                                                         |
+| `ci/check-features-map.sh`                 | OK                                                                                                 |
+| `ci/check-plan-scope.sh`                   | OK: chore/B1.112-app-checkouts stays inside the approved plan of B1.112                            |
+| `ci/check-backlog.sh`                      | OK: README matches the cards                                                                       |
+| `scripts/verify-red.sh B1.112`             | `::error::no 'test(<pkg>): B1.112 … (red)' commit` (expected: not vitest, B1.106; red shown below) |
+| `prune-smoke.sh` on head (`/bin/bash` 3.2) | [prune-smoke] 22 of 22 ok, 0 FAIL                                                                  |
+| `prune-smoke.sh` on `origin/main`'s script | [prune-smoke] 18 of 22 ok, FAIL: P16 P19 P21 P22                                                   |
+| `git diff --stat origin/main...HEAD`       | 6 files changed, 425 insertions(+), 4 deletions(-)                                                 |
+
+### Hand mutants, re-run against the 22-probe smoke
+
+| Mutant                                           | Result                             |
+| ------------------------------------------------ | ---------------------------------- |
+| m1 drop the clean check                          | killed: FAIL P17 P21 P22           |
+| m2 drop the nested-worktree check                | killed: FAIL P20 P21 P22           |
+| m3 drop `"$path" != "$ROOT"` (round 1 finding 1) | **killed: 21 of 22 ok, FAIL: P22** |
+| m4 `is_app_checkout` accepts any depth           | killed: FAIL P2 P8 P21 P22         |
+| m5 nested check without the trailing `/`         | killed: FAIL P16 P19 P21 P22       |
+
+### Checklist
+
+| Check                                                      | Result                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| round 1 finding 1 resolved                                 | pass. P22 runs the prune from A5 (`prune "$A5" --dry-run`, run dir = A5), checks no `[app]   $A5 ` line, A2 still `merged (`, and count 1. Only m3 fails it                                                                                                                                                                                |
+| no test weakened                                           | pass. `789ade9e` only adds lines (P22 and its header line). P1–P21 are unchanged. No merges since `5a856d99`                                                                                                                                                                                                                               |
+| hardening commit shape                                     | pass. `test(scripts): B1.112 review pass 1 -- …`, without the `(red)` marker, as `backlog/CLAUDE.md` asks                                                                                                                                                                                                                                  |
+| every changed file in `plan.md`                            | pass (check-plan-scope OK)                                                                                                                                                                                                                                                                                                                 |
+| guide matches the smoke                                    | pass. The `scripts/CLAUDE.md` row says P1–P22 and the header lists P22                                                                                                                                                                                                                                                                     |
+| every plan-stated condition would fail a probe if reverted | pass for m1–m5. Detached (`-n "$branch"`) is unprobed. Dropping it would send an empty branch into `merged_reason`, and in the usual case that prints no line. I did not falsify the unusual case, where `git cherry <base> ""` reads the running checkout's HEAD. Even then only an extra line is at stake, never a removal. Not blocking |
+| no secret, no suppression; Zod/Prisma/SQL/map              | pass; n/a                                                                                                                                                                                                                                                                                                                                  |
+
+### Findings
+
+None blocking. The notes for round 1 (a)–(e) still hold, since the script is unchanged.
+
+Verdict: ready for PR
+
+Riskiest unfalsified: the `merged (pr #n)` reason for an app checkout. The smoke's `gh` shim is offline, so P16 reaches only
+tree or cherry, and the real checkout's 4 merged / 59 idle split was not re-run by me [unverified].
