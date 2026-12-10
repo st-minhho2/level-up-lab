@@ -1639,12 +1639,7 @@ _tooling · no §_
 ### B1.110 · Metrics miss the E8–E11 14-day CFR re-checks and the rows last read on 2026-10-30
 
 _tooling · no §_
-**Status: Open** — `docs/metrics.md:118` and `:127` schedule `change-failure-rate.sh B8.1 … B9.3` and
-`change-failure-rate.sh B10.1 … B11.3` for 2026-11-30; `grep -c '2026-11-30' docs/metrics.md` finds only those
-schedule lines and the E8 row's "window to 2026-11-30" (3), no reading. Eleven practice rows (`docs/metrics.md:10`,
-`:12`–`:14`, `:16`–`:22`) are still dated 2026-10-30: acceptance-criteria coverage reads 32/32 over seven sections while
-`spec/contracts/` holds 51 files, mutation reads 89.02 % "after #41", and repeated mistakes read 1 against a target of 0.
-L8's verdict (D-29: E10 and E11) stays provisional until the re-check is recorded (D-43).
+**Status: Done** — 8f94451 (#402), grep -c '2026-10-30' docs/metrics.md 11 -> 0; 14-day CFR E8 0/3, E9 1/3 (#354, D-44), E10 0/3, E11 0/3; rows 10, 12-14, 16-22 re-measured after #41; no code, mutation: CI only, no src/lib or src/actions change
 
 - **Spec:** none — tooling (`docs/metrics.md`; D-29, D-43); no `src/` change, no section
 - **Test:** `grep -c '2026-10-30' docs/metrics.md` prints 0 and the E8–E11 rows of "Autonomous delivery batches"
