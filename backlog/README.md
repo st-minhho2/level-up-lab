@@ -18,7 +18,8 @@ rulings in `00-decisions.md`, role artifacts in `work/<card>/`. Rules for pickin
 | E9 Todos focus       | [plan/E9-todos-focus.md](plan/E9-todos-focus.md)             | 4       | 0       | 0      | 4       |
 | E10 Todos access     | [plan/E10-todos-access.md](plan/E10-todos-access.md)         | 3       | 0       | 0      | 3       |
 | E11 Todos access two | [plan/E11-todos-access-two.md](plan/E11-todos-access-two.md) | 3       | 0       | 0      | 3       |
-| **Total**            |                                                              | **115** | **1**   | **37** | **153** |
+| E12 Todos today      | [plan/E12-todos-today.md](plan/E12-todos-today.md)           | 0       | 0       | 1      | 1       |
+| **Total**            |                                                              | **115** | **1**   | **38** | **154** |
 
 ## Execution order
 
@@ -210,6 +211,7 @@ flowchart TD
   S151["151 · metrics record the 14-day re-checks and the stale rows<br/>~~B1.110~~"]
   S152["152 · the CI reviewer runs on every PR<br/>~~B1.111~~"]
   S153["153 · worktree-prune lists merged app checkouts<br/>~~B1.112~~"]
+  S154["154 · today's date under the heading<br/>B12.2"]
 ```
 
 ## Remaining
@@ -257,6 +259,7 @@ at most 3 cards Doing (B1.18).
 | 128  | B1.100 | Each parallel run mutation-tests all of src/lib up to three times, whatever the card changed              | —      | Partial | —                               | Lead  | S [estimate] |
 | 136  | B1.102 | check-ac-coverage skips a ✗ section, so a feature PR's wrong title format fails only in its closing PR    | —      | Open    | —                               | Lead  | S [estimate] |
 | 147  | B1.106 | A `(red)` marker on a commit with no vitest file fails only in CI, after the push                         | —      | Open    | —                               | Lead  | S [estimate] |
+| 154  | B12.2  | The page shows today's date under the heading                                                             | —      | Open    | —                               | Lead  | S [estimate] |
 
 ## Waiting on human
 
