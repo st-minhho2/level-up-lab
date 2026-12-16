@@ -5,21 +5,22 @@ rulings in `00-decisions.md`, role artifacts in `work/<card>/`. Rules for pickin
 
 ## Status summary
 
-| Epic                 | File                                                         | Done    | Partial | Open   | Total   |
-| -------------------- | ------------------------------------------------------------ | ------- | ------- | ------ | ------- |
-| E1 Todos             | [plan/E1-todos.md](plan/E1-todos.md)                         | 73      | 1       | 36     | 110     |
-| E2 Todos plus        | [plan/E2-todos-plus.md](plan/E2-todos-plus.md)               | 5       | 0       | 0      | 5       |
-| E3 Todos polish      | [plan/E3-todos-polish.md](plan/E3-todos-polish.md)           | 3       | 0       | 0      | 3       |
-| E4 Todos details     | [plan/E4-todos-details.md](plan/E4-todos-details.md)         | 3       | 0       | 1      | 4       |
-| E5 Todos keys        | [plan/E5-todos-keys.md](plan/E5-todos-keys.md)               | 6       | 0       | 0      | 6       |
-| E6 Todos cues        | [plan/E6-todos-cues.md](plan/E6-todos-cues.md)               | 6       | 0       | 0      | 6       |
-| E7 Todos hints       | [plan/E7-todos-hints.md](plan/E7-todos-hints.md)             | 6       | 0       | 0      | 6       |
-| E8 Todos polish two  | [plan/E8-todos-polish-two.md](plan/E8-todos-polish-two.md)   | 3       | 0       | 0      | 3       |
-| E9 Todos focus       | [plan/E9-todos-focus.md](plan/E9-todos-focus.md)             | 4       | 0       | 0      | 4       |
-| E10 Todos access     | [plan/E10-todos-access.md](plan/E10-todos-access.md)         | 3       | 0       | 0      | 3       |
-| E11 Todos access two | [plan/E11-todos-access-two.md](plan/E11-todos-access-two.md) | 3       | 0       | 0      | 3       |
-| E12 Todos today      | [plan/E12-todos-today.md](plan/E12-todos-today.md)           | 0       | 0       | 1      | 1       |
-| **Total**            |                                                              | **115** | **1**   | **38** | **154** |
+| Epic                   | File                                                             | Done    | Partial | Open   | Total   |
+| ---------------------- | ---------------------------------------------------------------- | ------- | ------- | ------ | ------- |
+| E1 Todos               | [plan/E1-todos.md](plan/E1-todos.md)                             | 73      | 1       | 36     | 110     |
+| E2 Todos plus          | [plan/E2-todos-plus.md](plan/E2-todos-plus.md)                   | 5       | 0       | 0      | 5       |
+| E3 Todos polish        | [plan/E3-todos-polish.md](plan/E3-todos-polish.md)               | 3       | 0       | 0      | 3       |
+| E4 Todos details       | [plan/E4-todos-details.md](plan/E4-todos-details.md)             | 3       | 0       | 1      | 4       |
+| E5 Todos keys          | [plan/E5-todos-keys.md](plan/E5-todos-keys.md)                   | 6       | 0       | 0      | 6       |
+| E6 Todos cues          | [plan/E6-todos-cues.md](plan/E6-todos-cues.md)                   | 6       | 0       | 0      | 6       |
+| E7 Todos hints         | [plan/E7-todos-hints.md](plan/E7-todos-hints.md)                 | 6       | 0       | 0      | 6       |
+| E8 Todos polish two    | [plan/E8-todos-polish-two.md](plan/E8-todos-polish-two.md)       | 3       | 0       | 0      | 3       |
+| E9 Todos focus         | [plan/E9-todos-focus.md](plan/E9-todos-focus.md)                 | 4       | 0       | 0      | 4       |
+| E10 Todos access       | [plan/E10-todos-access.md](plan/E10-todos-access.md)             | 3       | 0       | 0      | 3       |
+| E11 Todos access two   | [plan/E11-todos-access-two.md](plan/E11-todos-access-two.md)     | 3       | 0       | 0      | 3       |
+| E12 Todos today        | [plan/E12-todos-today.md](plan/E12-todos-today.md)               | 0       | 0       | 1      | 1       |
+| E13 Todos access three | [plan/E13-todos-access-three.md](plan/E13-todos-access-three.md) | 0       | 0       | 1      | 1       |
+| **Total**              |                                                                  | **115** | **1**   | **39** | **155** |
 
 ## Execution order
 
@@ -212,6 +213,7 @@ flowchart TD
   S152["152 · the CI reviewer runs on every PR<br/>~~B1.111~~"]
   S153["153 · worktree-prune lists merged app checkouts<br/>~~B1.112~~"]
   S154["154 · today's date under the heading<br/>B12.2"]
+  S155["155 · a failed toggle describes the checkbox<br/>B13.1"]
 ```
 
 ## Remaining
@@ -260,6 +262,7 @@ at most 3 cards Doing (B1.18).
 | 136  | B1.102 | check-ac-coverage skips a ✗ section, so a feature PR's wrong title format fails only in its closing PR    | —      | Open    | —                               | Lead  | S [estimate] |
 | 147  | B1.106 | A `(red)` marker on a commit with no vitest file fails only in CI, after the push                         | —      | Open    | —                               | Lead  | S [estimate] |
 | 154  | B12.2  | The page shows today's date under the heading                                                             | —      | Open    | —                               | Lead  | S [estimate] |
+| 155  | B13.1  | A failed toggle's message is the description of the todo's checkbox                                       | —      | Open    | —                               | Lead  | S [estimate] |
 
 ## Waiting on human
 
